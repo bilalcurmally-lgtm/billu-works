@@ -137,7 +137,7 @@ export default function About() {
               className="spec-row flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-6 py-3"
               style={{ borderBottom: '1px solid #1a1a1a' }}
             >
-              <dt style={{ color: '#777', fontSize: '11px', letterSpacing: '0.15em', minWidth: '64px' }}>
+              <dt style={{ color: '#888', fontSize: '11px', letterSpacing: '0.15em', minWidth: '64px' }}>
                 {row.label}
               </dt>
               <dd style={{ color: '#ddd', fontSize: '13px', letterSpacing: '0.02em', lineHeight: 1.6, margin: 0 }}>

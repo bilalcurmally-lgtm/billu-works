@@ -138,22 +138,22 @@ export default function Contact() {
               style={{ background: '#F5F0E8', color: '#1A1A1A' }}
             >
               <div className="font-display text-3xl mb-2">TICKET RECEIVED</div>
-              <p className="font-mono text-xs tracking-widest" style={{ color: '#666' }}>
+              <p className="font-mono text-xs" style={{ color: '#555' }}>
                 Thanks, {submittedName || 'friend'}. I'll get back to you soon.
               </p>
             </div>
           ) : (
             <form
               onSubmit={handleSubmit}
-              className="rounded-2xl overflow-hidden"
+              className="ticket-form rounded-2xl overflow-hidden"
               style={{ background: '#F5F0E8', color: '#1A1A1A' }}
             >
               {/* Form header */}
               <div className="px-6 pt-6 pb-4 flex items-center justify-between">
-                <span className="font-mono text-xs tracking-widest" style={{ color: '#888' }}>
+                <span className="font-mono text-xs tracking-widest" style={{ color: '#555' }}>
                   GET IN TOUCH
                 </span>
-                <span className="font-mono text-xs" style={{ color: '#aaa' }}>
+                <span className="font-mono text-xs" style={{ color: '#666' }}>
                   billu.works
                 </span>
               </div>
@@ -174,7 +174,7 @@ export default function Contact() {
               <div className="px-6 pb-6 flex flex-col gap-4">
                 {/* Name */}
                 <div>
-                  <label className="font-mono block mb-1.5" style={{ fontSize: '10px', color: '#888', letterSpacing: '0.15em' }}>
+                  <label className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
                     YOUR NAME
                   </label>
                   <input
@@ -190,7 +190,7 @@ export default function Contact() {
 
                 {/* Email */}
                 <div>
-                  <label className="font-mono block mb-1.5" style={{ fontSize: '10px', color: '#888', letterSpacing: '0.15em' }}>
+                  <label className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
                     YOUR EMAIL
                   </label>
                   <input
@@ -206,7 +206,7 @@ export default function Contact() {
 
                 {/* Message */}
                 <div>
-                  <label className="font-mono block mb-1.5" style={{ fontSize: '10px', color: '#888', letterSpacing: '0.15em' }}>
+                  <label className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
                     YOUR MESSAGE
                   </label>
                   <textarea
@@ -226,7 +226,7 @@ export default function Contact() {
                 {/* Error state with retry */}
                 {status === 'error' && (
                   <div className="flex items-center justify-between rounded-lg px-4 py-3" style={{ background: 'rgba(26,26,26,0.08)' }}>
-                    <span className="font-mono" style={{ fontSize: '10px', color: '#666' }}>
+                    <span className="font-mono" style={{ fontSize: '11px', color: '#555' }}>
                       Send failed. Email me at{' '}
                       <button type="button" onClick={copyEmail} className="underline hover:opacity-70" style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', font: 'inherit' }}>
                         {copied ? 'COPIED!' : CONTACT_EMAIL}
@@ -236,7 +236,7 @@ export default function Contact() {
                       type="button"
                       onClick={handleRetry}
                       className="font-mono text-xs tracking-widest px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
-                      style={{ background: '#1A1A1A', color: '#F5F0E8', fontSize: '10px', border: 'none', cursor: 'pointer' }}
+                      style={{ background: '#1A1A1A', color: '#F5F0E8', fontSize: '11px', border: 'none', cursor: 'pointer' }}
                     >
                       RETRY
                     </button>
@@ -245,7 +245,7 @@ export default function Contact() {
 
                 {/* Submit */}
                 <div className="flex items-center justify-between pt-1">
-                  <span className="font-mono text-xs" style={{ color: '#aaa', fontSize: '10px' }}>
+                  <span className="font-mono text-xs" style={{ color: '#666', fontSize: '11px' }}>
                     {status !== 'error' && (
                       <>
                         Or email:{' '}

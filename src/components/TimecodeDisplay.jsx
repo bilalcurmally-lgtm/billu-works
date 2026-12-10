@@ -63,6 +63,8 @@ export default function TimecodeDisplay() {
   return (
     <div
       className="fixed bottom-7 left-6 z-[9990] pointer-events-none"
+      // A ghosted burn-in on purpose; the nav carries the same section info
+      aria-hidden="true"
       // Hidden on the hero, where it would sit on top of the stats row
       style={{ opacity: visible && current !== 'hero' ? 1 : 0, transition: 'opacity 0.4s' }}
     >

@@ -1,7 +1,5 @@
-// Label + dash rule padded to a fixed width so every value starts in the same mono column
-const LABEL_WIDTH = 11
-const rule = (label) => `${label} ${'—'.repeat(LABEL_WIDTH - label.length)}`
-
+// Label, a drawn leader line, then the value. The first grid column sizes to the
+// longest label plus a minimum rule, so every value starts in the same column.
 export default function ProjectMeta({ project, color = '#888', valueColor = '#ddd' }) {
   const rows = [
     ['CLIENT', project.client],
@@ -12,16 +10,31 @@ export default function ProjectMeta({ project, color = '#888', valueColor = '#dd
   ].filter(([, value]) => value)
 
   return (
-    <div
+    <dl
       className="font-mono"
-      style={{ fontSize: '11px', color, lineHeight: 2, letterSpacing: '0.08em' }}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'auto auto',
+        justifyContent: 'start',
+        columnGap: '0.75em',
+        fontSize: '11px',
+        lineHeight: 2,
+        letterSpacing: '0.08em',
+        margin: 0,
+      }}
     >
       {rows.map(([label, value]) => (
-        <div key={label}>
-          <span style={{ color }}>{rule(label)}</span>{' '}
-          <span style={{ color: valueColor }}>{value}</span>
+        <div key={label} style={{ display: 'contents' }}>
+          <dt style={{ display: 'flex', alignItems: 'center', gap: '0.75em', color }}>
+            {label}
+            <span
+              aria-hidden="true"
+              style={{ flex: 1, minWidth: '2.5em', borderTop: '1px solid currentColor', opacity: 0.45 }}
+            />
+          </dt>
+          <dd style={{ color: valueColor, margin: 0 }}>{value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }

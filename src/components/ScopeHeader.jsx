@@ -102,11 +102,11 @@ export default function ScopeHeader({ title, src, sourceLabel, meta, headerRef }
       {/* Top bar */}
       <div
         className="flex items-center gap-3 px-5 md:px-6 font-mono"
-        style={{ height: '30px', borderBottom: '1px solid #1a1a1a', fontSize: '10px', letterSpacing: '0.18em', color: '#666' }}
+        style={{ height: '30px', borderBottom: '1px solid #1a1a1a', fontSize: '11px', letterSpacing: '0.18em', color: '#999' }}
       >
         {/* Left-aligned so the fixed nav stub (top-right) never covers it */}
         <span>WAVEFORM · LUMA</span>
-        {sourceLabel && <span className="hidden sm:inline" style={{ color: '#444' }}>/ {sourceLabel}</span>}
+        {sourceLabel && <span className="hidden sm:inline" style={{ color: '#888' }}>/ {sourceLabel}</span>}
       </div>
 
       {/* Scope area */}
@@ -119,7 +119,7 @@ export default function ScopeHeader({ title, src, sourceLabel, meta, headerRef }
               <div style={{ borderTop: `1px ${ire % 50 === 0 ? 'solid' : 'dashed'} #1e1e1e` }} />
               <span
                 className="absolute right-3 font-mono"
-                style={{ top: '-7px', fontSize: '9px', color: '#3a3a3a', background: '#0b0b0b', paddingLeft: '6px' }}
+                style={{ top: '-8px', fontSize: '11px', color: '#888', background: '#0b0b0b', paddingLeft: '6px' }}
               >
                 {ire}
               </span>
@@ -157,7 +157,7 @@ export default function ScopeHeader({ title, src, sourceLabel, meta, headerRef }
         {meta && (
           <span
             className="absolute right-12 bottom-4 md:bottom-5 font-mono hidden sm:block"
-            style={{ color: '#888', fontSize: '10px', letterSpacing: '0.15em', background: 'rgba(11,11,11,0.8)', padding: '2px 6px' }}
+            style={{ color: '#999', fontSize: '11px', letterSpacing: '0.15em', background: 'rgba(11,11,11,0.8)', padding: '2px 6px' }}
           >
             {meta}
           </span>

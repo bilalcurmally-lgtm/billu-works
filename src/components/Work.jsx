@@ -64,14 +64,14 @@ function ProjectCard({ project, index, onOpenLightbox }) {
 
       {/* Reel number — top left */}
       <div className="absolute top-6 left-7 font-mono" style={{ fontSize: '11px', letterSpacing: '0.2em', color: '#bbb' }}>
-        REEL {pad2(index + 1)}<span style={{ color: '#666' }}> / {pad2(projects.length)}</span>
+        REEL {pad2(index + 1)}<span style={{ color: '#999' }}> / {pad2(projects.length)}</span>
       </div>
 
       {/* Play stub — top right, always visible so touch users know the card plays */}
       <div className="absolute top-5 right-5 play-stub">
         <div
           className="flex items-center gap-2 rounded-lg px-3 py-2 font-mono"
-          style={{ background: '#F5F0E8', color: '#1A1A1A', fontSize: '10px', letterSpacing: '0.18em' }}
+          style={{ background: '#F5F0E8', color: '#1A1A1A', fontSize: '11px', letterSpacing: '0.18em' }}
         >
           <Play size={11} fill="#1A1A1A" strokeWidth={0} />
           PLAY
@@ -233,7 +233,7 @@ export default function Work() {
                 aria-current={active === i ? 'true' : undefined}
                 className="reel-index-btn"
                 style={{
-                  color: active === i ? '#F5F5F0' : '#666',
+                  color: active === i ? '#F5F5F0' : '#999',
                   background: 'none',
                   border: 'none',
                   padding: '4px 0',
@@ -241,7 +241,7 @@ export default function Work() {
                   transition: 'color 0.3s ease',
                 }}
               >
-                <span style={{ color: active === i ? '#F5F0E8' : '#444' }}>{pad2(i + 1)}</span>{' '}
+                <span style={{ color: active === i ? '#F5F0E8' : '#888' }}>{pad2(i + 1)}</span>{' '}
                 <span className="hidden lg:inline">{p.title}</span>
               </button>
             </li>

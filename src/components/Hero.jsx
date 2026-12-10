@@ -124,7 +124,7 @@ export default function Hero() {
             className="inline-block w-2 h-2 rounded-full"
             style={{ background: '#22c55e', boxShadow: '0 0 8px #22c55e', animation: 'pulse 2s infinite' }}
           />
-          <span className="font-mono text-xs" style={{ color: '#aaa', fontSize: '11px' }}>
+          <span className="font-mono text-xs" style={{ color: '#aaa', fontSize: '12px' }}>
             Taking on new projects
           </span>
         </div>
