@@ -84,13 +84,27 @@ export default function Work(){
   const [list,setList]=useState(false),[unavailable,setUnavailable]=useState(false)
   const [project,setProject]=useState(null)
   const engine=useRef(null), trigger=useRef(null)
+  const openWidth=useRef(0)
   const fallback=useCallback(()=>{setUnavailable(true);setList(true)},[])
   const close=useCallback(()=>{
     setProject(null)
     trigger.current?.focus({preventScroll:true})
+    const rotated=Math.abs(window.innerWidth-openWidth.current)>80
+    requestAnimationFrame(()=>{
+      if(rotated){
+        const work=document.getElementById('work')
+        work?.scrollIntoView({behavior:'instant'})
+        // The hero above the shelf can change height again on returning to portrait.
+        const realign=()=>work?.scrollIntoView({behavior:'instant'})
+        window.addEventListener('resize',realign,{once:true})
+        setTimeout(()=>window.removeEventListener('resize',realign),1500)
+      }
+      engine.current?.refresh()
+    })
   },[])
   function open(p){
     enableAudio()
+    openWidth.current=window.innerWidth
     trigger.current=document.activeElement
     changeTape(p)
   }

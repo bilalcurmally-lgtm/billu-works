@@ -115,7 +115,7 @@ export default function Hero() {
       style={{ minHeight: '100dvh' }}
     >
       {/* Top bar */}
-      <div className="px-6 md:px-12 pt-7">
+      <div className="px-6 md:px-12 pt-7 hero-top">
         <span className="font-heading text-sm tracking-tight" style={{ color: '#999' }}>
           billu.works
         </span>
@@ -131,7 +131,7 @@ export default function Hero() {
       </div>
 
       {/* Main content + image */}
-      <div className="flex-1 flex items-end pb-16 md:pb-20 relative">
+      <div className="hero-main flex-1 flex items-end pb-16 md:pb-20 relative">
         {/* Text block — bottom left */}
         <div className="px-6 md:px-12 pr-20 md:pr-12 z-10 relative max-w-2xl">
           <p

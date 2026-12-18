@@ -2,10 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Font Loading Transition (FOUT prevention) ──────────── */
-body.fonts-loading { opacity: 0; }
-body { transition: opacity 0.3s ease; }
-
 /* ─── Base Reset ─────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -243,4 +239,36 @@ textarea:focus-visible {
   section { break-inside: avoid; min-height: auto !important; }
   a { color: black; text-decoration: underline; }
   a::after { content: ' (' attr(href) ')'; font-size: 0.8em; }
+}
+
+/* Keep the fixed FX control clear of the hero header. */
+.hero-top {padding-left:132px}
+@media(max-width:767px){
+  .hero-top {visibility:hidden;min-height:70px}
+  .hero-main {padding-bottom:32px}
+  .hero-main>div:first-child {padding-right:24px}
+  .hero-portrait-wrap {left:0;right:0;mask-image:linear-gradient(#000 70%,transparent)}
+  .hero-portrait-img {width:100%!important;object-fit:cover!important;object-position:center top;filter:brightness(.78)}
+
+  #contact {padding-top:92px}
+  .ticket-form input,.ticket-form textarea {font-size:16px!important;scroll-margin-top:90px}
+  .ticket-form button {min-height:44px}
+}
+@media(max-width:400px){
+  .contact-actions,.contact-error {flex-direction:column;gap:8px;text-align:center}
+  .contact-actions>span:empty {display:none}
+  .contact-actions>div,.contact-actions button[type=submit],.contact-error>button {width:100%;justify-content:center}
+  .contact-error {overflow-wrap:anywhere}
+}
+@media(max-height:550px) and (orientation:landscape){
+  .hero-portrait-wrap {left:46%;right:0;bottom:0!important}
+  .hero-portrait-img {filter:brightness(.43)}
+  #hero .hero-top {padding-top:48px}
+}
+
+@media(max-width:767px) and (orientation:portrait){
+  .hero-main {display:grid;grid-template-rows:minmax(164px,1fr) auto;align-items:stretch}
+  .hero-main>div:first-child {grid-row:2}
+  .hero-main .hero-portrait-wrap {grid-row:1;position:relative;min-height:0}
+  .hero-portrait-img {position:absolute;inset:0}
 }

@@ -78,7 +78,11 @@ function print(project, index, image, spine, renderer) {
 }
 
 export function mountShelf(canvas,projects,initial,reduced,onReady,onFail) {
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+  // Mobile WebKit can lose the visible WebGL layer when a dialog closes
+  // after rotation. Present the rendered frame on a stable 2D canvas there.
+  const display=matchMedia('(pointer: coarse)').matches ? canvas.getContext('2d') : null
+  const surface=display ? document.createElement('canvas') : canvas
+  const renderer=new T.WebGLRenderer({canvas:surface,antialias:true,alpha:true})
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.1,60)
   camera.position.z=9
   const ambient=new T.AmbientLight(0xffffff,1.35)
@@ -134,6 +138,10 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail) {
       for(const mesh of box.children)if(mesh.material.map)mesh.material.color.setScalar(.56+.44*Math.max(depth,0))
     })
     renderer.render(scene,camera)
+    if(display){
+      display.globalCompositeOperation='copy'
+      display.drawImage(surface,0,0)
+    }
     if(Math.abs(goal-current)+Math.abs(lx-lean)+Math.abs(ly-tilt)>.001)request()
   }
   const observer=new ResizeObserver(()=>{
@@ -141,10 +149,12 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail) {
     if(!w||!h)return
     camera.aspect=w/h;camera.updateProjectionMatrix()
     spread=Math.min(3.53,Math.max(2.54,camera.aspect*1.8))
-    renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false);request()
+    renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false)
+    if(display){canvas.width=surface.width;canvas.height=surface.height}
+    request()
   })
   observer.observe(canvas)
-  canvas.addEventListener('webglcontextlost',onFail)
+  surface.addEventListener('webglcontextlost',onFail)
   return {
     cover(index){
       if(!ready || reduced)return null
@@ -152,11 +162,12 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail) {
       try { cassette ??= createCassette() } catch { return null }
       return {cassette,project:projects[index],index,image:covers[index],spine:spines[index],x:r.left+r.width/2,y:r.top+r.height/2,height:r.height*.86}
     },
+    refresh:request,
     move(n){goal=n;request()},
     tilt(x,y){if(!reduced){lean=x;tilt=y;request()}},
     dispose(){
       disposed=true;cancelAnimationFrame(frame);observer.disconnect()
-      canvas.removeEventListener('webglcontextlost',onFail)
+      surface.removeEventListener('webglcontextlost',onFail)
       const materials=new Set([plastic,lip])
       scene.traverse(o=>{if(o.material)materials.add(o.material)})
       for(const m of materials){m.map?.dispose();m.dispose()}

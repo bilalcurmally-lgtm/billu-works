@@ -47,3 +47,22 @@
   .deck-keys .deck-key{padding:0 4px}
   .deck-counter{font-size:11px}
 }
+
+/* A phone on its side gets a transport beside the monitor. */
+@media(max-height:550px) and (orientation:landscape){
+  .deck-stage .deck {width:min(97vw,calc((94dvh - 70px)*1.77778 + 220px));max-height:98dvh}
+  .deck .deck-body {display:grid;grid-template-columns:minmax(0,1fr) 192px;grid-template-rows:50px 1fr auto;column-gap:8px;padding:0 7px 7px}
+  .deck .deck-bar {grid-column:1/-1;min-height:0}
+  .deck-bar .deck-key {min-height:41px}
+  .deck .deck-bezel {grid-row:2/4;padding:3px;align-self:center}
+  .deck .deck-transport {grid-column:2;grid-row:3;display:grid;gap:6px;padding:7px 0 0}
+  .deck .deck-keys {margin:0;justify-content:space-between;gap:3px}
+  .deck .deck-keys button {padding:0 7px;font-size:10px;gap:3px;min-height:44px}
+  .deck .deck-jog,.deck .deck-indicator,.deck .deck-stub,.deck .deck-label p {display:none}
+  .deck .deck-counter {font-size:15px;line-height:28px}
+  .deck .deck-label {grid-column:2;grid-row:2;align-self:stretch}
+  .deck .deck-label>div:first-child {display:flex;flex-direction:column;justify-content:center;padding:12px 9px 3px}
+  .deck .deck-label h3 {font-size:21px}
+  .deck .deck-type {font-size:0;gap:0}
+  .deck .deck-type a {font-size:9px;min-height:33px}
+}

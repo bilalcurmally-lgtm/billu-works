@@ -29,23 +29,11 @@
     <!-- Preload hero portrait for LCP -->
     <link rel="preload" as="image" href="/images/hero-portrait.png" />
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400;1,600&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap"
-      rel="stylesheet"
-    />
-
     <!-- Analytics placeholder — replace with your Plausible/Fathom snippet -->
     <!-- <script defer data-domain="billu.works" src="https://plausible.io/js/script.js"></script> -->
   </head>
-  <body class="fonts-loading">
+  <body>
     <div id="root"></div>
-    <script>
-      // Remove fonts-loading class once all custom fonts are ready (prevents FOUT)
-      document.fonts.ready.then(function() { document.body.classList.remove('fonts-loading') })
-    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

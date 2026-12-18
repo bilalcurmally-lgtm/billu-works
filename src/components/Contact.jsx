@@ -221,7 +221,7 @@ export default function Contact() {
 
                 {/* Error state with retry */}
                 {status === 'error' && (
-                  <div className="flex items-center justify-between rounded-lg px-4 py-3" style={{ background: 'rgba(26,26,26,0.08)' }}>
+                  <div className="contact-error flex items-center justify-between rounded-lg px-4 py-3" style={{ background: 'rgba(26,26,26,0.08)' }}>
                     <span className="font-mono" style={{ fontSize: '11px', color: '#555' }}>
                       Send failed. Email me at{' '}
                       <button type="button" onClick={copyEmail} className="underline hover:opacity-70" style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', font: 'inherit' }}>
@@ -240,7 +240,7 @@ export default function Contact() {
                 )}
 
                 {/* Submit */}
-                <div className="flex items-center justify-between pt-1">
+                <div className="contact-actions flex items-center justify-between pt-1">
                   <span className="font-mono text-xs" style={{ color: '#666', fontSize: '11px' }}>
                     {status !== 'error' && (
                       <>
