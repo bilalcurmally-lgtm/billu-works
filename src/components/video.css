@@ -32,7 +32,7 @@
 .pass-stub.bv-paper{width:15%;border-left:1px dashed #ded5bb99;display:flex;align-items:center;justify-content:center;gap:1.4cqw;mask:radial-gradient(circle at left top,transparent 6px,#000 7px),radial-gradient(circle at left bottom,transparent 6px,#000 7px),radial-gradient(circle at right,transparent 3px,#000 3.8px) 0 0/100% 12.5%;mask-composite:intersect}
 .pass-stub b{writing-mode:vertical-rl;transform:rotate(180deg);font:700 1.94cqw 'Courier New',monospace;letter-spacing:.26cqw}
 .pass-stub i{width:6.7cqw;height:86%;background:repeating-linear-gradient(#efe9dd 0 2px,transparent 2px 3px,#efe9dd 3px 4px,transparent 4px 6px,#efe9dd 6px 10px,transparent 10px 12px,#efe9dd 12px 13px,transparent 13px 15px)}
-.pass-photo{display:flex;align-items:center;width:40%;background:linear-gradient(90deg,#151514cc,transparent 28%,transparent 78%,#151514),url('/images/hero-portrait.jpg') 48.3% 3%/347% auto;filter:grayscale(1) contrast(1.04);border-block:1px solid #fff3}
+.pass-photo{display:flex;align-items:center;width:40%;background:linear-gradient(90deg,#151514cc,transparent 28%,transparent 78%,#151514),url('/images/hero-portrait.webp') 48.3% 3%/347% auto;filter:grayscale(1) contrast(1.04);border-block:1px solid #fff3}
 .pass-photo b{writing-mode:vertical-rl;transform:rotate(180deg);font:400 4.3cqw 'Bebas Neue';text-transform:uppercase;letter-spacing:.3cqw;margin-left:1.6cqw;color:#f6f1e5;text-shadow:0 1px 5px #000}
 .pass-print{display:flex;flex-direction:column;align-items:center;justify-content:center;width:60%;padding-right:1cqw;white-space:nowrap;font:700 2.1cqw/1.3 'Courier New',monospace}
 .pass-print strong{font:400 9.2cqw/.98 'Bebas Neue',sans-serif;letter-spacing:-.18cqw;margin-bottom:1.2cqw;-webkit-text-stroke:.16cqw}

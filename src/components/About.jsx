@@ -20,7 +20,7 @@ export default function About() {
     <section id="about" aria-labelledby="profile-title">
       <article className="insert">
         <figure>
-          <img src="/images/side-profile.jpg" alt="Bilal Curmally in profile" loading="lazy" width="842" height="948"/>
+          <img src="/images/side-profile.webp" alt="Bilal Curmally in profile" loading="lazy" width="842" height="948"/>
           <figcaption>
             <strong>Bilal Curmally</strong>
             <span>Editor &amp; Colorist</span>

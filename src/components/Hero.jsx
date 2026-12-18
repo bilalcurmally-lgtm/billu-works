@@ -50,13 +50,6 @@ export default function Hero() {
   const prefersReduced = useReducedMotion()
   const [portraitLoaded, setPortraitLoaded] = useState(true)
 
-  // Pre-check hero portrait so we can hide the container if it 404s
-  useEffect(() => {
-    const img = new Image()
-    img.src = '/images/hero-portrait.png'
-    img.onerror = () => setPortraitLoaded(false)
-  }, [])
-
   useEffect(() => {
     const ctx = gsap.context(() => {
       // Entrance: stagger text lines
@@ -183,7 +176,8 @@ export default function Hero() {
         >
           <img
             ref={imageRef}
-            src="/images/hero-portrait.png"
+            src="/images/hero-portrait.webp"
+            onError={() => setPortraitLoaded(false)}
             alt=""
             className="hero-portrait-img"
             style={{

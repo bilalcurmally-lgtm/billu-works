@@ -8,6 +8,7 @@ export default function Preloader({ onComplete }) {
   const doneRef = useRef(false)
 
   useEffect(() => {
+    const mobile = window.matchMedia('(pointer: coarse)').matches
     const finish = () => {
       if (doneRef.current) return
       doneRef.current = true
@@ -15,12 +16,12 @@ export default function Preloader({ onComplete }) {
       // Animate bar to 100% then fade out
       gsap.to(barRef.current, {
         width: '100%',
-        duration: 0.3,
+        duration: mobile ? 0.09 : 0.3,
         ease: 'power2.out',
         onComplete: () => {
           gsap.to(containerRef.current, {
             opacity: 0,
-            duration: 0.25,
+            duration: mobile ? 0.1 : 0.25,
             ease: 'power2.out',
             onComplete,
           })
@@ -32,6 +33,7 @@ export default function Preloader({ onComplete }) {
     let loaded = 0
     const total = 2
     const check = () => {
+      if (doneRef.current) return
       loaded++
       setProgress(Math.round((loaded / total) * 90))
       if (loaded >= total) finish()
@@ -39,15 +41,15 @@ export default function Preloader({ onComplete }) {
 
     // 1) Hero portrait
     const img = new Image()
-    img.src = '/images/hero-portrait.jpg'
+    img.src = '/images/hero-portrait.webp'
     img.onload = check
     img.onerror = check // continue even if image fails
 
     // 2) Fonts
     document.fonts.ready.then(check)
 
-    // 5s timeout — don't hang forever
-    const timeout = setTimeout(finish, 5000)
+    // The ticket can finish loading its own artwork during the reveal.
+    const timeout = setTimeout(finish, mobile ? 350 : 1000)
 
     return () => clearTimeout(timeout)
   }, [onComplete])

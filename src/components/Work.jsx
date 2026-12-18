@@ -24,17 +24,27 @@ function Collection({position, move, open, fallback, engine}) {
     engine.current?.move(position)
   },[position,engine])
   useEffect(()=>{
-    let done=false
+    let done=false,timer
     const observer=new IntersectionObserver(entries=>{
       if(!entries.some(e=>e.isIntersecting))return
       observer.disconnect()
+      // Start artwork requests alongside Three.js. Keep the list usable on a stalled connection.
+      const images=projects.map(({image})=>{
+        const img=new Image()
+        img.src=image
+        return img
+      })
+      timer=setTimeout(()=>{if(!done)fallback(true)},10000)
       import('./shelf').then(({mountShelf})=>{
         if(done)return
-        engine.current=mountShelf(ref.current,projects,latest.current,reduced,()=>setReady(true),fallback)
+        engine.current=mountShelf(ref.current,projects,latest.current,reduced,()=>{
+          clearTimeout(timer)
+          setReady(true)
+        },()=>fallback(false),images)
       }).catch(()=>{if(!done)fallback()})
     },{rootMargin:'700px'})
     observer.observe(ref.current)
-    return ()=>{done=true;observer.disconnect();engine.current?.dispose();engine.current=null}
+    return ()=>{done=true;clearTimeout(timer);observer.disconnect();engine.current?.dispose();engine.current=null}
   },[fallback,reduced,engine])
   const index=wrap(position)
   function pointerMove(e){
@@ -85,7 +95,7 @@ export default function Work(){
   const [project,setProject]=useState(null)
   const engine=useRef(null), trigger=useRef(null)
   const openWidth=useRef(0)
-  const fallback=useCallback(()=>{setUnavailable(true);setList(true)},[])
+  const fallback=useCallback((retry=false)=>{setUnavailable(!retry);setList(true)},[])
   const close=useCallback(()=>{
     setProject(null)
     trigger.current?.focus({preventScroll:true})

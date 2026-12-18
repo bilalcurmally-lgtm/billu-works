@@ -83,7 +83,7 @@ export default function OpeningAnimation({ onComplete }) {
     }
 
     warmPaper()
-    const tl = gsap.timeline()
+    const tl = gsap.timeline().timeScale(window.innerWidth < 768 ? 1.65 : 1)
     tlRef.current = tl
     const portraitTarget = window.innerWidth < 768 ? 0.4 : 0.3
 
@@ -138,7 +138,7 @@ export default function OpeningAnimation({ onComplete }) {
         ref={portraitRef}
         className="absolute inset-0 pointer-events-none"
         style={{
-          backgroundImage: "url('/images/side-profile.jpg')",
+          backgroundImage: "url('/images/side-profile.webp')",
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
           backgroundPosition: 'center center',

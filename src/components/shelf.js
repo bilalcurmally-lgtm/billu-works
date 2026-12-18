@@ -9,13 +9,31 @@ const art = {
   'tcl-champions-trophy': ['TCL CHAMPIONS','TROPHY',.59,'#101b29'],
   'oifc-underwater-drone': ['UNDERWATER','DRONE FISHING',.517,'#172239'],
 }
-function print(project, index, image, spine, renderer) {
+function paperGrain(){
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=128
+  const ctx=tile.getContext('2d')
+  const pixels=ctx.createImageData(128,128)
+  let seed=17
+  for(let i=0;i<pixels.data.length;i+=4){
+    seed=seed*16807%2147483647
+    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=seed%256
+    pixels.data[i+3]=255
+  }
+  ctx.putImageData(pixels,0,0)
+  return tile
+}
+
+function print(project, index, image, spine, renderer, grain) {
   const [top,bottom,focus,base] = art[project.id]
   const accent=project.accent
   const paper = document.createElement('canvas')
-  const w = paper.width = spine ? 154 : 960
-  const h = paper.height = 1560
+  const w=spine?154:960, h=1560
+  const scale=matchMedia('(pointer: coarse)').matches ? .75 : 1
+  paper.width=Math.round(w*scale)
+  paper.height=h*scale
   const ctx = paper.getContext('2d')
+  ctx.scale(scale,scale)
   const ink = '#111311', cream = '#f6eedc', num = String(index+1).padStart(2,'0')
   function rect(x,y,width,height,color) {
     ctx.fillStyle=color;ctx.fillRect(x,y,width,height)
@@ -58,15 +76,12 @@ function print(project, index, image, spine, renderer) {
     for(let x=701;x<916;x+=9)rect(x,1450,2+(x*53%6),55,ink)
     type('BW   '+num+'   '+(project.year||'DEMO'),707,1534,24,ink,false,208)
   }
-  // Paper grain and specular wear at the folds
-  const pixels=ctx.getImageData(0,0,w,h)
-  let seed=17
-  for(let i=0;i<pixels.data.length;i+=4){
-    seed=seed*16807%2147483647
-    const amount=(seed/2147483647-.5)*26
-    for(let c=0;c<3;c++)pixels.data[i+c]+=amount
-  }
-  ctx.putImageData(pixels,0,0)
+  // Tile the same noise across all jackets without reading back the covers.
+  ctx.save()
+  ctx.globalAlpha=.1
+  ctx.fillStyle=ctx.createPattern(grain,'repeat')
+  ctx.fillRect(0,0,w,h)
+  ctx.restore()
   for(const x of [0,w-22]){
     const crease=ctx.createLinearGradient(x,0,x+22,0)
     crease.addColorStop(0,'#0004');crease.addColorStop(.36,'#fff4');crease.addColorStop(1,'#0001')
@@ -77,7 +92,7 @@ function print(project, index, image, spine, renderer) {
   return new T.MeshStandardMaterial({map,roughness:.46})
 }
 
-export function mountShelf(canvas,projects,initial,reduced,onReady,onFail) {
+export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images) {
   // Mobile WebKit can lose the visible WebGL layer when a dialog closes
   // after rotation. Present the rendered frame on a stable 2D canvas there.
   const display=matchMedia('(pointer: coarse)').matches ? canvas.getContext('2d') : null
@@ -103,13 +118,13 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail) {
     o.position.set(x,y,z);o.rotation.y=rot;group.add(o)
   }
   Promise.all([document.fonts.load('80px "Bebas Neue"'),document.fonts.load('36px "JetBrains Mono"'),
-    ...projects.map(async project=>{
-      const img=new Image();img.src=project.image;await img.decode();return img
-    })]).then(([, ,...images])=>{
+    ...images.map(image=>image.decode())
+  ]).then(()=>{
     if(disposed)return
+    const grain=paperGrain()
     projects.forEach((p,i)=>{
       const box=new T.Group()
-      const poster=print(p,i,images[i],false,renderer),spine=print(p,i,images[i],true,renderer)
+      const poster=print(p,i,images[i],false,renderer,grain),spine=print(p,i,images[i],true,renderer,grain)
       covers.push(poster.map.image);spines.push(spine.map.image)
       place(box,shell,plastic,0,0,0)
       place(box,face,poster,0,0,.256)
