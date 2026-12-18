@@ -24,16 +24,15 @@ function paperGrain(){
   return tile
 }
 
-function print(project, index, image, spine, renderer, grain) {
+function print(project, index, image, spine, renderer, grain, resolution) {
   const [top,bottom,focus,base] = art[project.id]
   const accent=project.accent
   const paper = document.createElement('canvas')
   const w=spine?154:960, h=1560
-  const scale=matchMedia('(pointer: coarse)').matches ? .75 : 1
-  paper.width=Math.round(w*scale)
-  paper.height=h*scale
+  paper.width=Math.round(w*resolution)
+  paper.height=h*resolution
   const ctx = paper.getContext('2d')
-  ctx.scale(scale,scale)
+  ctx.scale(resolution,resolution)
   const ink = '#111311', cream = '#f6eedc', num = String(index+1).padStart(2,'0')
   function rect(x,y,width,height,color) {
     ctx.fillStyle=color;ctx.fillRect(x,y,width,height)
@@ -89,7 +88,7 @@ function print(project, index, image, spine, renderer, grain) {
   }
   const map=new T.CanvasTexture(paper)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-  return new T.MeshStandardMaterial({map,roughness:.46})
+  return map
 }
 
 export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images) {
@@ -111,7 +110,19 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
   const face=new T.PlaneGeometry(2.325,3.78),side=new T.PlaneGeometry(.48,3.78)
   const ridge=new T.BoxGeometry(2.26,.012,.49)
   let cassette
-  const cases=[],covers=[],spines=[]
+  const cases=[],jackets=[]
+  const grain=paperGrain()
+  const initialScale=display ? .75 : 1
+  let inView=false,started=false,idleId=null
+  const originals=new Map()
+  const waiting=new Map()
+  const idle=window.requestIdleCallback?.bind(window) ?? (fn=>setTimeout(fn,60))
+  const cancelIdle=window.cancelIdleCallback?.bind(window) ?? clearTimeout
+  const visible=new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting
+    if(inView)request()
+  })
+  if(display)visible.observe(canvas)
   let frame=0,disposed=false,ready=false,goal=initial,current=initial,lean=0,tilt=0,lx=0,ly=0,last=0,spread=3
   function place(group,geometry,material,x,y,z,rot=0){
     const o=new T.Mesh(geometry,material)
@@ -121,11 +132,13 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
     ...images.map(image=>image.decode())
   ]).then(()=>{
     if(disposed)return
-    const grain=paperGrain()
     projects.forEach((p,i)=>{
       const box=new T.Group()
-      const poster=print(p,i,images[i],false,renderer,grain),spine=print(p,i,images[i],true,renderer,grain)
-      covers.push(poster.map.image);spines.push(spine.map.image)
+      const material=spine=>new T.MeshStandardMaterial({
+        map:print(p,i,images[i],spine,renderer,grain,initialScale),roughness:.46,
+      })
+      const poster=material(false),spine=material(true)
+      jackets.push({poster,spine})
       place(box,shell,plastic,0,0,0)
       place(box,face,poster,0,0,.256)
       for(const s of [-1,1]){
@@ -136,7 +149,59 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
     })
     ready=true;render(performance.now());onReady()
   }).catch(()=>{if(!disposed)onFail()})
-  function request(){if(!frame&&ready)frame=requestAnimationFrame(render)}
+  function request(){if(!disposed&&!frame&&ready)frame=requestAnimationFrame(render)}
+
+  // Keep the initial frame independent of the original images. Start with
+  // the selected project, and allow each download to succeed independently.
+  function loadOriginals(){
+    started=true
+    for(let step=0;step<projects.length;step++){
+      const i=T.MathUtils.euclideanModulo(Math.round(goal)+step,projects.length)
+      const image=new Image()
+      image.fetchPriority='low'
+      originals.set(i,image)
+      image.src=projects[i].sleeveImage
+      image.decode().then(()=>{
+        if(disposed)return
+        waiting.set(i,image)
+        scheduleUpgrade()
+      }).catch(()=>{ /* Keep the optimized jacket if this file is unavailable. */ })
+        .finally(()=>originals.delete(i))
+    }
+  }
+
+  const canUpgrade=()=>display && !disposed && inView && !frame &&
+    !document.hidden && !document.querySelector('.deck-stage[open]')
+  function scheduleUpgrade(){
+    if(!ready || !canUpgrade() || idleId!==null || (started && !waiting.size))return
+    idleId=idle(()=>{
+      idleId=null
+      if(!canUpgrade())return
+      if(!started)return loadOriginals()
+      const selected=T.MathUtils.euclideanModulo(Math.round(goal),projects.length)
+      const i=waiting.has(selected)?selected:waiting.keys().next().value
+      const image=waiting.get(i)
+      waiting.delete(i)
+      const {poster,spine}=jackets[i]
+      // Swap both maps in one idle turn. The existing meshes retain their
+      // transforms, and the flight animation reads the very same maps.
+      let front,edge
+      try {
+        front=print(projects[i],i,image,false,renderer,grain,1)
+        edge=print(projects[i],i,image,true,renderer,grain,1)
+        renderer.initTexture(front)
+        renderer.initTexture(edge)
+      } catch {
+        front?.dispose();edge?.dispose()
+        scheduleUpgrade()
+        return
+      }
+      poster.map.dispose();spine.map.dispose()
+      poster.map=front;spine.map=edge
+      request()
+    },{timeout:1500})
+  }
+  document.addEventListener('visibilitychange',scheduleUpgrade)
   function render(t){
     frame=0
     if(disposed)return
@@ -158,6 +223,7 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
       display.drawImage(surface,0,0)
     }
     if(Math.abs(goal-current)+Math.abs(lx-lean)+Math.abs(ly-tilt)>.001)request()
+    else scheduleUpgrade()
   }
   const observer=new ResizeObserver(()=>{
     const {clientWidth:w,clientHeight:h}=canvas
@@ -175,13 +241,18 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
       if(!ready || reduced)return null
       const r=canvas.getBoundingClientRect()
       try { cassette ??= createCassette() } catch { return null }
-      return {cassette,project:projects[index],index,image:covers[index],spine:spines[index],x:r.left+r.width/2,y:r.top+r.height/2,height:r.height*.86}
+      return {cassette,project:projects[index],index,image:jackets[index].poster.map.image,spine:jackets[index].spine.map.image,x:r.left+r.width/2,y:r.top+r.height/2,height:r.height*.86}
     },
     refresh:request,
     move(n){goal=n;request()},
     tilt(x,y){if(!reduced){lean=x;tilt=y;request()}},
     dispose(){
       disposed=true;cancelAnimationFrame(frame);observer.disconnect()
+      visible.disconnect()
+      document.removeEventListener('visibilitychange',scheduleUpgrade)
+      if(idleId!==null)cancelIdle(idleId)
+      for(const image of originals.values())image.removeAttribute('src')
+      originals.clear();waiting.clear()
       surface.removeEventListener('webglcontextlost',onFail)
       const materials=new Set([plastic,lip])
       scene.traverse(o=>{if(o.material)materials.add(o.material)})
