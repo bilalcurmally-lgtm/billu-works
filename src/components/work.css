@@ -1,0 +1,57 @@
+.vhs{--paper:#f5f0e8;position:relative;isolation:isolate;background:#080808;color:var(--paper);padding:clamp(5.25rem,10vh,8rem) 0 5.5rem;min-height:100svh;font:12px 'JetBrains Mono',monospace}
+.vhs button{cursor:pointer;touch-action:manipulation}
+.vhs button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.vhs-heading,.vhs-controls,.vhs-list{width:min(90%,1280px);margin:auto}
+.vhs-heading{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff32;padding-bottom:15px}
+.vhs h2,.vhs h3,.vhs strong{font-family:'Bebas Neue',Impact,sans-serif;line-height:1;font-weight:400;letter-spacing:.012em;margin:0}
+.vhs h2{font-size:clamp(42px,4.2vw,74px)}
+.vhs-mode,.vhs-ticket,.vhs-list button>span:last-child{display:flex;align-items:center;justify-content:center;gap:10px;text-transform:uppercase;letter-spacing:.095em;font-size:12px;min-height:45px}
+.vhs-mode{color:#bcb8b1}
+.vhs-mode:hover{color:white}
+.vhs-stage{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;height:clamp(370px,60svh,780px);touch-action:pan-y pinch-zoom;overflow:hidden;user-select:none;background:radial-gradient(ellipse at 50% 57%,#282420 0,transparent 66%)}
+.vhs-stage:before{content:'';position:absolute;inset:77% 0 0;background:radial-gradient(ellipse 29% 32% at 50% 38%,#030303 16%,transparent 75%),radial-gradient(ellipse 55% 46% at 50% 33%,#45403866,transparent);z-index:-2}
+.vhs-stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:0;transition:opacity .32s}
+.vhs-stage[data-ready=true] canvas{opacity:1}
+.vhs-stage img{position:absolute;inset:10% 0;margin:auto;height:80%;width:auto;aspect-ratio:.615;object-fit:cover;z-index:-1}
+.vhs-stage .vhs-hit{height:67%;width:min(28%,35svh);touch-action:pan-y pinch-zoom;cursor:grab}
+.vhs-hit:active{cursor:grabbing}
+.vhs-stage .vhs-hit:nth-last-child(2){height:86%;width:clamp(195px,32svh,415px);flex-shrink:0;cursor:pointer}
+.vhs-controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:22px;border-top:1px solid #ffffff32;padding-top:24px}
+.vhs-pager{display:flex;align-items:center;gap:16px;font-size:13px}
+.vhs-pager em{color:#999;font-style:normal}
+.vhs-pager button{width:46px;height:46px;border:1px solid #555;border-radius:50%;display:grid;place-items:center;transition:background .2s}
+.vhs-pager button:hover{background:#ffffff23}
+.vhs-credit{text-align:center}
+.vhs h3{font-size:clamp(28px,2.6vw,44px)}
+.vhs p,.vhs small{color:#bbb6ae;line-height:1.55;margin:6px 0 0;font-size:12px}
+.vhs-ticket{justify-self:end;background:var(--paper);color:#171411;padding:0 23px;min-height:52px;font-weight:600;border-radius:5px;mask:radial-gradient(circle at 0 50%,transparent 5px,#000 5.6px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 5px,#000 5.6px) right/51% 100% no-repeat}
+.vhs-ticket:hover{background:white}
+.vhs-ticket:focus-visible{box-shadow:inset 0 0 0 4px #d1934b}
+.vhs-list button{width:100%;border-bottom:1px solid #333;display:grid;align-items:center;grid-template-columns:24px 17% 1fr 17% 85px;gap:2vw;text-align:left;padding:clamp(12px,2vh,24px) 0}
+.vhs-list img{width:100%;aspect-ratio:1.9;object-fit:cover}
+.vhs strong{font-size:clamp(25px,2.6vw,46px);display:block}
+.vhs small{display:block}
+.vhs-list button:hover{background:#151515}
+@media(max-width:900px){
+.vhs-controls{grid-template-columns:1fr auto;gap:20px}
+.vhs-credit{grid-column:1/-1;grid-row:1}
+.vhs-stage{height:clamp(338px,54svh,500px)}
+.vhs-stage .vhs-hit:nth-last-child(2){width:clamp(180px,29svh,265px)}
+.vhs-stage .vhs-hit{flex:1}
+.vhs-list button{grid-template-columns:23% 1fr 59px;gap:12px}
+.vhs-list button>span:first-child,.vhs-format{display:none}
+.vhs-list button>span:last-child{font-size:10px;gap:2px}
+}
+@media(max-width:600px){
+.vhs{padding:100px 0 80px}
+.vhs h2{font-size:37px}
+.vhs-heading{padding-bottom:9px}
+.vhs-mode{font-size:10px;gap:6px}
+.vhs-controls{padding-top:18px}
+.vhs-ticket{padding:0 17px;min-height:46px;font-size:10px;gap:7px}
+.vhs-pager{gap:9px;font-size:11px}
+.vhs p,.vhs small{font-size:10.5px}
+.vhs-list button{padding:24px 0}
+.vhs strong{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){.vhs *{transition:none!important}}

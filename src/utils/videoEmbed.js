@@ -9,7 +9,7 @@ export function getVideoEmbed(url) {
   if (yt) {
     return {
       provider: 'YouTube',
-      src: `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&mute=1&rel=0&modestbranding=1`,
+      src: `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&mute=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`,
     }
   }
 

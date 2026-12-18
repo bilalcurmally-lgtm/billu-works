@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
 
+import SoundSwitch from './components/SoundSwitch'
 import Preloader        from './components/Preloader'
 import OpeningAnimation from './components/OpeningAnimation'
 import TicketNav        from './components/TicketNav'
@@ -14,7 +15,7 @@ import Footer           from './components/Footer'
 import TimecodeDisplay  from './components/TimecodeDisplay'
 import ErrorBoundary    from './components/ErrorBoundary'
 import CustomCursor     from './components/CustomCursor'
-import FilmStripProgress from './components/FilmStripProgress'
+
 import KonamiEasterEgg  from './components/KonamiEasterEgg'
 import ScrollToTop      from './components/ScrollToTop'
 import NotFound         from './components/NotFound'
@@ -30,6 +31,8 @@ function isKnownPath() {
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
 
 function shouldSkipIntro() {
+  if (['#work','#about'].includes(window.location.hash)) return true
+  if (window.location.hash === '#ticket') return false
   try {
     return sessionStorage.getItem('billu_intro_seen') === 'true'
   } catch {
@@ -103,6 +106,30 @@ export default function App() {
     }
   }, [introComplete, prefersReduced, isTouch])
 
+  useEffect(() => {
+    if (introComplete && ['#work','#about'].includes(window.location.hash)) {
+      const work = document.getElementById(window.location.hash.slice(1))
+      if (!work) return
+      const frame = requestAnimationFrame(() => work.scrollIntoView())
+      let timer
+      let previousHeight = window.innerHeight
+      const align = () => {
+        const delta = window.innerHeight - previousHeight
+        previousHeight = window.innerHeight
+        const offset = work.getBoundingClientRect().top
+        if (Math.min(Math.abs(offset), Math.abs(offset - delta)) > 10) return
+        clearTimeout(timer)
+        timer = setTimeout(() => work.scrollIntoView(), 270)
+      }
+      window.addEventListener('resize', align)
+      return () => {
+        clearTimeout(timer)
+        window.removeEventListener('resize', align)
+        cancelAnimationFrame(frame)
+      }
+    }
+  }, [introComplete])
+
   // 404 — unknown paths get the "FILM NOT FOUND" page
   if (!isKnownPath()) {
     return <NotFound />
@@ -123,10 +150,11 @@ export default function App() {
         SKIP TO CONTENT
       </a>
 
+      <SoundSwitch />
       <TicketNav />
       <TimecodeDisplay />
       <CustomCursor />
-      <FilmStripProgress />
+
       <KonamiEasterEgg />
       <ScrollToTop />
 
@@ -150,3 +178,6 @@ export default function App() {
     </ErrorBoundary>
   )
 }
+
+
+import './components/video.css'

@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import SoundSwitch from './SoundSwitch'
+import {enableAudio, playCue, warmPaper} from '../utils/foley'
 import gsap from 'gsap'
 import { useReducedMotion } from '../utils/useReducedMotion'
 
@@ -15,31 +17,13 @@ function tornEdge(side, teeth = 14, depth = 5) {
     : `polygon(0 0, ${pts.join(', ')}, 0 100%)`
 }
 
-// Half-circle bites at the top and bottom of the tear line
-function Notch({ position }) {
-  return (
-    <span
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        left: '-8px',
-        [position]: '-8px',
-        width: '16px',
-        height: '16px',
-        borderRadius: '50%',
-        background: '#080808',
-        zIndex: 2,
-      }}
-    />
-  )
-}
-
 export default function OpeningAnimation({ onComplete }) {
   const overlayRef  = useRef(null)
   const portraitRef = useRef(null)
   const presentsRef = useRef(null)
   const nameRef     = useRef(null)
   const ticketRef   = useRef(null)
+  const floatRef    = useRef(null)
   const bodyRef     = useRef(null)
   const stubRef     = useRef(null)
   const hintRef     = useRef(null)
@@ -52,38 +36,41 @@ export default function OpeningAnimation({ onComplete }) {
   const finish = () => {
     if (doneRef.current) return
     doneRef.current = true
-    try { sessionStorage.setItem('billu_intro_seen', 'true') } catch {}
+    try { sessionStorage.setItem('billu_intro_seen', 'true') } catch { /* The intro can still finish without session storage. */ }
 
     if (prefersReduced) {
       onComplete()
       return
     }
 
+    enableAudio()
     tlRef.current?.kill()
     pulseRef.current?.kill()
-    gsap.set(ticketRef.current, { scale: 1 })
-
-    // Fly the torn stub to where the nav stub lives (top-right corner)
-    const stubBox = stubRef.current.getBoundingClientRect()
-    const targetX = window.innerWidth - 24 - 60
-    const targetY = 24 + 22
-    const dx = targetX - (stubBox.left + stubBox.width / 2)
-    const dy = targetY - (stubBox.top + stubBox.height / 2)
+    ticketRef.current.classList.add('tearing')
+    const face = floatRef.current
+    const stub = stubRef.current
 
     const exit = gsap.timeline({ onComplete })
+    tlRef.current = exit
     exit
       // Tension: both halves pull apart a hair
       .to(hintRef.current, { opacity: 0, duration: 0.15 })
-      .to(bodyRef.current, { x: -3, duration: 0.08, ease: 'power1.out' }, 0)
-      .to(stubRef.current, { x: 3, duration: 0.08, ease: 'power1.out' }, 0)
+      .to(face, { rotationX:0, rotationY:0, rotation:0, y:0, duration:.24 }, 0)
+      .to(bodyRef.current, { rotationY:5, duration:.15 }, 0)
+      .to(stubRef.current, { rotationY: -43, duration: 0.15, ease: 'power1.out' }, 0)
+      .call(()=>playCue('tear'),[],.15)
       // Rip
       .set(bodyRef.current, { clipPath: tornEdge('right') })
       .set(stubRef.current, { clipPath: tornEdge('left') })
-      .to(stubRef.current, { x: 28, y: -14, rotation: 9, duration: 0.22, ease: 'power2.out' })
-      .to(bodyRef.current, { x: -8, rotation: -2, duration: 0.22, ease: 'power2.out' }, '<')
+      .to(stubRef.current, { x: 28, y: -14, z: 54, rotationY:-18, rotation: 9, duration: 0.22, ease: 'power2.out' })
+      .to(bodyRef.current, { x: -8, rotation: -2, rotationY:0, duration: 0.22, ease: 'power2.out' }, '<')
       // Stub keeps going to the corner; the rest of the ticket drops out of frame
-      .to(stubRef.current, { x: `+=${dx}`, y: `+=${dy}`, rotation: -4, scale: 0.4, duration: 0.6, ease: 'power3.inOut' })
-      .to(bodyRef.current, { y: window.innerHeight * 0.7, rotation: -14, opacity: 0, duration: 0.55, ease: 'power2.in' }, '<')
+      .to(stub, {
+        x: () => window.innerWidth/2 - 86 - stub.offsetLeft + face.offsetWidth/2,
+        y: () => 46 - ticketRef.current.getBoundingClientRect().top - stub.offsetHeight/2,
+        z:0, rotationY:0, rotationX: 18, rotation:-90, scale:0.86, duration:0.6, ease:'power3.inOut'
+      })
+      .to(bodyRef.current, { y: window.innerHeight * 0.7, rotation: -14, rotationX: 67, z:-120, opacity: 0, duration: 0.55, ease: 'power2.in' }, '<')
       .to([nameRef.current, presentsRef.current, portraitRef.current], { scale: 1.04, opacity: 0, duration: 0.45, ease: 'power2.inOut' }, '<0.05')
       // Stub lands where the nav stub will appear, then the house lights come up
       .to(overlayRef.current, { opacity: 0, duration: 0.25, ease: 'power2.out' }, '+=0.05')
@@ -95,6 +82,7 @@ export default function OpeningAnimation({ onComplete }) {
       return
     }
 
+    warmPaper()
     const tl = gsap.timeline()
     tlRef.current = tl
     const portraitTarget = window.innerWidth < 768 ? 0.4 : 0.3
@@ -102,6 +90,8 @@ export default function OpeningAnimation({ onComplete }) {
     gsap.set([portraitRef.current, nameRef.current, presentsRef.current], { opacity: 0 })
     gsap.set(ticketRef.current, { opacity: 0, y: 60, pointerEvents: 'none' })
 
+    const face=floatRef.current
+    gsap.set(face,{rotationX:-48,rotationY:22,rotation:9,y:18})
     tl
       .to(presentsRef.current, { opacity: 1, duration: 0.5, delay: 0.25, ease: 'power2.out' })
       .to(nameRef.current, { opacity: 1, duration: 0.7, ease: 'power3.out' }, '-=0.15')
@@ -111,6 +101,7 @@ export default function OpeningAnimation({ onComplete }) {
       .to(portraitRef.current, { opacity: portraitTarget * 0.8, duration: 0.05 })
       .to(portraitRef.current, { opacity: 0.12, duration: 0.08 })
       .to(portraitRef.current, { opacity: portraitTarget, duration: 0.9, ease: 'power2.inOut' })
+      .to(face,{rotationX:9,rotationY:-10,rotation:-3,y:0,duration:.84,ease:'power3.out'},'-=.5')
       .to(ticketRef.current, {
         opacity: 1,
         y: 0,
@@ -118,15 +109,15 @@ export default function OpeningAnimation({ onComplete }) {
         ease: 'power3.out',
         onComplete: () => {
           gsap.set(ticketRef.current, { pointerEvents: 'auto' })
-          pulseRef.current = gsap.to(ticketRef.current, {
-            scale: 1.015,
-            duration: 1.2,
+          pulseRef.current = gsap.to(face, {
+            rotationX:-6,rotationY:9,rotation:1.5,y:-6,
+            duration: 3.7,
             ease: 'sine.inOut',
             yoyo: true,
             repeat: -1,
           })
         },
-      }, '-=0.5')
+      }, '<')
 
     return () => { tl.kill(); pulseRef.current?.kill() }
   }, []) // eslint-disable-line -- one-time animation, intentionally no deps
@@ -141,6 +132,7 @@ export default function OpeningAnimation({ onComplete }) {
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden"
       style={{ background: '#080808' }}
     >
+      <SoundSwitch />
       {/* Portrait — atmospheric ghost behind everything */}
       <div
         ref={portraitRef}
@@ -175,7 +167,7 @@ export default function OpeningAnimation({ onComplete }) {
         ref={nameRef}
         className="font-display select-none text-center leading-none mb-8 relative"
         style={{
-          fontSize: 'clamp(9rem, 28vw, 38rem)',
+          fontSize: 'min(48svh, clamp(9rem, 28vw, 38rem))',
           letterSpacing: '-0.03em',
           lineHeight: 1,
           backgroundImage: 'linear-gradient(to bottom, #F5F5F0 0%, #F5F5F0 35%, #888888 70%, #3a3a3a 100%)',
@@ -192,67 +184,46 @@ export default function OpeningAnimation({ onComplete }) {
         ref={ticketRef}
         onClick={finish}
         onKeyDown={onKeyDown}
-        className="relative cursor-pointer select-none"
+        className="pass relative cursor-pointer select-none"
         style={{ transformOrigin: 'center center' }}
         role="button"
         tabIndex={0}
         aria-label="Enter site"
       >
-        <div className="flex" style={{ filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.6))' }}>
-          {/* Body */}
-          <div
-            ref={bodyRef}
-            className="rounded-l-2xl"
-            style={{ background: '#F5F0E8', color: '#1A1A1A', width: 'clamp(220px, 32vw, 340px)', padding: '18px 20px 16px' }}
-          >
-            <div className="font-mono uppercase" style={{ color: '#666', fontSize: '10px', letterSpacing: '0.25em' }}>
-              Admit One
-            </div>
-            <div className="font-display" style={{ fontSize: 'clamp(26px, 3.6vw, 38px)', lineHeight: 1, letterSpacing: '0.02em', margin: '6px 0 12px' }}>
-              BILAL CURMALLY
-            </div>
-            <div
-              className="font-mono grid grid-cols-2 gap-x-3 gap-y-1"
-              style={{ fontSize: '9px', letterSpacing: '0.12em', color: '#555', borderTop: '1px dashed rgba(26,26,26,0.3)', paddingTop: '10px' }}
-            >
-              <span className="whitespace-nowrap">RUNTIME <b style={{ color: '#1A1A1A', fontWeight: 500 }}>20 YRS</b></span>
-              <span className="whitespace-nowrap">SCREEN <b style={{ color: '#1A1A1A', fontWeight: 500 }}>KHI</b></span>
-              <span className="col-span-2">RATED <b style={{ color: '#1A1A1A', fontWeight: 500 }}>PG · PROPERLY GRADED</b></span>
+        <div ref={floatRef} className="pass-float">
+        <div className="pass-tilt" onPointerMove={e=>{
+          if(doneRef.current)return
+          const box=ticketRef.current.getBoundingClientRect()
+          const x=Math.max(-1,Math.min(1,(e.clientX-box.left)*2/box.width-1))
+          const y=Math.max(-1,Math.min(1,(e.clientY-box.top)*2/box.height-1))
+          const style=e.currentTarget.style
+          style.setProperty('--pitch',-y*14+'deg')
+          style.setProperty('--yaw',x*18+'deg')
+          style.setProperty('--glint',50+x*54+'%')
+          style.setProperty('--fold',-14-22*Math.max(0,x)+'deg')
+        }} onPointerLeave={e=>e.currentTarget.removeAttribute('style')}>
+          <div ref={bodyRef} className="pass-main bv-paper">
+            <div className="pass-photo"><b>Admit One</b></div>
+            <div className="pass-print">
+              <strong>Bilal Curmally</strong>
+              <b>EDITOR &amp; COLORIST</b>
+              <span>KARACHI &nbsp;·&nbsp; PAKISTAN</span>
+              <small>20 YRS &nbsp; / &nbsp; PROPERLY GRADED</small>
             </div>
           </div>
-
-          {/* Stub — this is the bit you keep (it becomes the nav) */}
-          <div
-            ref={stubRef}
-            className="relative rounded-r-2xl flex flex-col items-center justify-center"
-            style={{
-              background: '#F5F0E8',
-              color: '#1A1A1A',
-              width: 'clamp(76px, 9vw, 96px)',
-              borderLeft: '2px dashed rgba(26,26,26,0.35)',
-            }}
-          >
-            <Notch position="top" />
-            <Notch position="bottom" />
-            <div
-              className="font-display"
-              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: '20px', letterSpacing: '0.08em' }}
-            >
-              KEEP THIS
-            </div>
-            <div className="font-mono mt-2" style={{ fontSize: '8px', letterSpacing: '0.1em', color: '#777' }}>
-              Nº 0001
-            </div>
+          <div ref={stubRef} className="pass-stub bv-paper">
+            <b>BILLU.WORKS &nbsp; BW-01</b><i/>
           </div>
         </div>
 
+        </div>
         {/* Hint */}
         <div
           ref={hintRef}
-          className="text-center mt-4 font-mono"
-          style={{ fontSize: '10px', color: '#999', letterSpacing: '0.2em' }}
+          className="text-center mt-8 font-mono"
+          style={{ fontSize: '10px', color: '#d5cdbf', letterSpacing: '0.2em' }}
         >
-          TEAR TO ENTER ✂
+          TAP OR CLICK TO TEAR
         </div>
       </div>
     </div>

@@ -1,0 +1,168 @@
+import { createCassette } from './cassette'
+import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+
+// A wraparound paper jacket, printed separately from the molded black case.
+const art = {
+  'frying-pan-tower': ['FRYING PAN','TOWER',.55,'#0e343e'],
+  'showreel': ['SHOWREEL','',.5,'#163432'],
+  'tcl-champions-trophy': ['TCL CHAMPIONS','TROPHY',.59,'#101b29'],
+  'oifc-underwater-drone': ['UNDERWATER','DRONE FISHING',.517,'#172239'],
+}
+function print(project, index, image, spine, renderer) {
+  const [top,bottom,focus,base] = art[project.id]
+  const accent=project.accent
+  const paper = document.createElement('canvas')
+  const w = paper.width = spine ? 154 : 960
+  const h = paper.height = 1560
+  const ctx = paper.getContext('2d')
+  const ink = '#111311', cream = '#f6eedc', num = String(index+1).padStart(2,'0')
+  function rect(x,y,width,height,color) {
+    ctx.fillStyle=color;ctx.fillRect(x,y,width,height)
+  }
+  function type(label,x,y,size,color=cream,display=false,max=w-86) {
+    ctx.font=size+'px "'+(display?'Bebas Neue':'JetBrains Mono')+'"'
+    ctx.fillStyle=color;ctx.fillText(label,x,y,max)
+  }
+  rect(0,0,w,h,base)
+  if(spine){
+    rect(0,0,w,175,accent)
+    type(num,25,129,116,ink,true,106)
+    ctx.save();ctx.translate(39,216);ctx.rotate(Math.PI/2)
+    type(project.title,0,0,113,cream,true,1070)
+    ctx.restore()
+    rect(0,1334,w,226,cream)
+    type('DigiBeta',14,1440,61,ink,true,126)
+    type('BW-'+num,15,1500,39,ink,false,128)
+  }else{
+    const scale=Math.max(w/image.width,1300/image.height)
+    const crop=Math.max(w-image.width*scale,Math.min(0,w/2-image.width*scale*focus))
+    ctx.drawImage(image,crop,92,image.width*scale,image.height*scale)
+    const fade=ctx.createLinearGradient(0,570,0,1360)
+    fade.addColorStop(0,'transparent');fade.addColorStop(.72,base+'ed');fade.addColorStop(1,base)
+    rect(0,550,w,850,fade)
+    rect(0,0,w,100,cream);rect(0,100,w,9,ink)
+    type('BILLU.WORKS',38,72,61,ink,true)
+    type('GRADE MASTER',352,65,32,ink)
+    type('VOL. '+num,721,65,38,ink)
+    for(let j=0;j<4;j++)rect(46,832+j*16,127-j*23,10,accent)
+    type(project.type.toUpperCase(),200,881,39)
+    type(top,38,bottom?1080:1225,bottom?201:279,cream,true,875)
+    if(bottom)type(bottom,38,1263,221,cream,true,875)
+    type(project.client.toUpperCase(),48,1344,42,accent)
+    rect(0,1392,w,168,cream)
+    for(let j=0;j<4;j++)rect(0,1392+j*8,w,6,accent)
+    rect(40,1450,157,79,ink);type('DigiBeta',54,1509,55,cream,true,121)
+    type('BILAL CURMALLY',236,1484,36,ink)
+    type('POST PRODUCTION',236,1520,25,ink)
+    for(let x=701;x<916;x+=9)rect(x,1450,2+(x*53%6),55,ink)
+    type('BW   '+num+'   '+(project.year||'DEMO'),707,1534,24,ink,false,208)
+  }
+  // Paper grain and specular wear at the folds
+  const pixels=ctx.getImageData(0,0,w,h)
+  let seed=17
+  for(let i=0;i<pixels.data.length;i+=4){
+    seed=seed*16807%2147483647
+    const amount=(seed/2147483647-.5)*26
+    for(let c=0;c<3;c++)pixels.data[i+c]+=amount
+  }
+  ctx.putImageData(pixels,0,0)
+  for(const x of [0,w-22]){
+    const crease=ctx.createLinearGradient(x,0,x+22,0)
+    crease.addColorStop(0,'#0004');crease.addColorStop(.36,'#fff4');crease.addColorStop(1,'#0001')
+    rect(x,0,22,h,crease)
+  }
+  const map=new T.CanvasTexture(paper)
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+  return new T.MeshStandardMaterial({map,roughness:.46})
+}
+
+export function mountShelf(canvas,projects,initial,reduced,onReady,onFail) {
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.1,60)
+  camera.position.z=9
+  const ambient=new T.AmbientLight(0xffffff,1.35)
+  const light=new T.DirectionalLight(0xfffbef,2.05)
+  light.position.set(-3,5,7)
+  const edge=new T.DirectionalLight(0xe1eeff,1.38)
+  edge.position.set(4,1,-3);scene.add(light,ambient,edge)
+  const plastic=new T.MeshStandardMaterial({color:0x172d5f,roughness:.38})
+  const lip=new T.MeshStandardMaterial({color:0x283f71,roughness:.41})
+  const shell=new RoundedBoxGeometry(2.36,3.88,.51,3,.047)
+  const face=new T.PlaneGeometry(2.325,3.78),side=new T.PlaneGeometry(.48,3.78)
+  const ridge=new T.BoxGeometry(2.26,.012,.49)
+  let cassette
+  const cases=[],covers=[],spines=[]
+  let frame=0,disposed=false,ready=false,goal=initial,current=initial,lean=0,tilt=0,lx=0,ly=0,last=0,spread=3
+  function place(group,geometry,material,x,y,z,rot=0){
+    const o=new T.Mesh(geometry,material)
+    o.position.set(x,y,z);o.rotation.y=rot;group.add(o)
+  }
+  Promise.all([document.fonts.load('80px "Bebas Neue"'),document.fonts.load('36px "JetBrains Mono"'),
+    ...projects.map(async project=>{
+      const img=new Image();img.src=project.image;await img.decode();return img
+    })]).then(([, ,...images])=>{
+    if(disposed)return
+    projects.forEach((p,i)=>{
+      const box=new T.Group()
+      const poster=print(p,i,images[i],false,renderer),spine=print(p,i,images[i],true,renderer)
+      covers.push(poster.map.image);spines.push(spine.map.image)
+      place(box,shell,plastic,0,0,0)
+      place(box,face,poster,0,0,.256)
+      for(const s of [-1,1]){
+        place(box,side,spine,1.181*s,0,0,s*Math.PI/2)
+        place(box,ridge,lip,0,1.916*s,0)
+      }
+      cases.push(box);scene.add(box)
+    })
+    ready=true;render(performance.now());onReady()
+  }).catch(()=>{if(!disposed)onFail()})
+  function request(){if(!frame&&ready)frame=requestAnimationFrame(render)}
+  function render(t){
+    frame=0
+    if(disposed)return
+    const k=reduced?1:1-Math.exp(-Math.min(45,t-last)*.013)
+    last=t
+    current+=(goal-current)*k;lx+=(lean-lx)*k;ly+=(tilt-ly)*k
+    cases.forEach((box,i)=>{
+      const angle=(i-current)*2*Math.PI/projects.length
+      const x=Math.sin(angle),depth=Math.cos(angle)
+      box.visible=depth>-.95
+      box.position.set(spread*x,-.035*(1-depth),2.1*(depth-1))
+      box.rotation.set(.028+ly*.115*Math.max(depth,0),-1.04*x+(.30+lx*.42)*Math.max(depth,0),-.024*x)
+      box.scale.setScalar((1-.096*(1-depth))*T.MathUtils.smoothstep(depth,-.95,-.54))
+      for(const mesh of box.children)if(mesh.material.map)mesh.material.color.setScalar(.56+.44*Math.max(depth,0))
+    })
+    renderer.render(scene,camera)
+    if(Math.abs(goal-current)+Math.abs(lx-lean)+Math.abs(ly-tilt)>.001)request()
+  }
+  const observer=new ResizeObserver(()=>{
+    const {clientWidth:w,clientHeight:h}=canvas
+    if(!w||!h)return
+    camera.aspect=w/h;camera.updateProjectionMatrix()
+    spread=Math.min(3.53,Math.max(2.54,camera.aspect*1.8))
+    renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false);request()
+  })
+  observer.observe(canvas)
+  canvas.addEventListener('webglcontextlost',onFail)
+  return {
+    cover(index){
+      if(!ready || reduced)return null
+      const r=canvas.getBoundingClientRect()
+      try { cassette ??= createCassette() } catch { return null }
+      return {cassette,project:projects[index],index,image:covers[index],spine:spines[index],x:r.left+r.width/2,y:r.top+r.height/2,height:r.height*.86}
+    },
+    move(n){goal=n;request()},
+    tilt(x,y){if(!reduced){lean=x;tilt=y;request()}},
+    dispose(){
+      disposed=true;cancelAnimationFrame(frame);observer.disconnect()
+      canvas.removeEventListener('webglcontextlost',onFail)
+      const materials=new Set([plastic,lip])
+      scene.traverse(o=>{if(o.material)materials.add(o.material)})
+      for(const m of materials){m.map?.dispose();m.dispose()}
+      for(const g of [shell,face,side,ridge])g.dispose()
+      cassette?.dispose()
+      renderer.dispose()
+    }
+  }
+}

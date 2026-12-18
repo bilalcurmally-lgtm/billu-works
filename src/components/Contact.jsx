@@ -84,7 +84,7 @@ export default function Contact() {
         setForm({ name: '', email: '', message: '', _gotcha: '' })
       } else {
         let errorDetail = `HTTP ${res.status}`
-        try { const body = await res.json(); errorDetail = body?.error || errorDetail } catch {}
+        try { const body = await res.json(); errorDetail = body?.error || errorDetail } catch { /* Keep the HTTP status when the response is not JSON. */ }
         console.error('Contact form error:', errorDetail)
         setStatus('error')
       }
@@ -134,7 +134,7 @@ export default function Contact() {
         <div ref={formRef}>
           {status === 'success' ? (
             <div
-              className="rounded-2xl text-center py-12 px-8"
+              className="bv-paper rounded-md text-center py-12 px-8"
               style={{ background: '#F5F0E8', color: '#1A1A1A' }}
             >
               <div className="font-display text-3xl mb-2">TICKET RECEIVED</div>
@@ -145,18 +145,14 @@ export default function Contact() {
           ) : (
             <form
               onSubmit={handleSubmit}
-              className="ticket-form rounded-2xl overflow-hidden"
+              className="ticket-form bv-paper rounded-md overflow-hidden"
               style={{ background: '#F5F0E8', color: '#1A1A1A' }}
             >
               {/* Form header */}
               <div className="px-6 pt-6 pb-4 flex items-center justify-between">
-                <span className="font-mono text-xs tracking-widest" style={{ color: '#555' }}>
-                  GET IN TOUCH
-                </span>
-                <span className="font-mono text-xs" style={{ color: '#666' }}>
-                  billu.works
-                </span>
-              </div>
+                                  <span className="bv-brand"><i className="bv-mark"/> Get in touch</span>
+                  <b className="bv-vhs">VHS</b>
+</div>
 
               <div className="ticket-perforation mx-4 mb-5" />
 
@@ -174,12 +170,12 @@ export default function Contact() {
               <div className="px-6 pb-6 flex flex-col gap-4">
                 {/* Name */}
                 <div>
-                  <label className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
+                  <label htmlFor="contact-name" className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
                     YOUR NAME
                   </label>
                   <input
                     type="text"
-                    name="name"
+                    id="contact-name" name="name"
                     value={form.name}
                     onChange={handleChange}
                     placeholder="Your name"
@@ -190,12 +186,12 @@ export default function Contact() {
 
                 {/* Email */}
                 <div>
-                  <label className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
+                  <label htmlFor="contact-email" className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
                     YOUR EMAIL
                   </label>
                   <input
                     type="email"
-                    name="email"
+                    id="contact-email" name="email"
                     value={form.email}
                     onChange={handleChange}
                     placeholder="you@example.com"
@@ -206,11 +202,11 @@ export default function Contact() {
 
                 {/* Message */}
                 <div>
-                  <label className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
+                  <label htmlFor="contact-message" className="font-mono block mb-1.5" style={{ fontSize: '11px', color: '#555', letterSpacing: '0.15em' }}>
                     YOUR MESSAGE
                   </label>
                   <textarea
-                    name="message"
+                    id="contact-message" name="message"
                     value={form.message}
                     onChange={handleChange}
                     rows={4}

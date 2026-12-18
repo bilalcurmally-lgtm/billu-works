@@ -1,136 +1,138 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import gsap from 'gsap'
-import { ArrowUpRight, X } from 'lucide-react'
-import { useReducedMotion } from '../utils/useReducedMotion'
+import { ArrowUpRight, SkipBack, SkipForward } from 'lucide-react'
 import { useScrollLock } from '../utils/useScrollLock'
 import { getVideoEmbed, getProviderName } from '../utils/videoEmbed'
-import ProjectMeta from './ProjectMeta'
+import DeckCounter from './DeckCounter'
+import SoundSwitch from './SoundSwitch'
+import { playCue, stopCue, enableAudio } from '../utils/foley'
+import { tapeFlight } from './tapeFlight'
+import './cassette.css'
+import { projects } from '../data/projects'
 
-export default function ProjectLightbox({ project, onClose }) {
-  const overlayRef = useRef(null)
-  const cardRef = useRef(null)
-  const closeRef = useRef(null)
-  const prefersReduced = useReducedMotion()
+export default function ProjectLightbox({ project, shelf, onClose, onChange }) {
+  const dialog = useRef(null)
   const scrollLock = useScrollLock()
-  const embed = getVideoEmbed(project?.url)
-  const provider = getProviderName(project?.url)
+  const embed = getVideoEmbed(project.url)
+  const provider = getProviderName(project.url)
+  const index = projects.findIndex(p => p.id === project.id)
+  const volume = String(index + 1).padStart(2, '0')
 
-  useEffect(() => {
+  const motion = useRef(null)
+  const [loaded,setLoaded] = useState(false)
+
+  useLayoutEffect(() => {
+    const node = dialog.current
     scrollLock.lock()
-    closeRef.current?.focus()
-
-    // Entrance animation
-    if (!prefersReduced) {
-      gsap.fromTo(overlayRef.current, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.out' })
-      gsap.fromTo(cardRef.current, { scale: 0.94, opacity: 0, y: 30 }, { scale: 1, opacity: 1, y: 0, duration: 0.45, ease: 'power3.out', delay: 0.1 })
-    }
-
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-
+    node.showModal()
     return () => {
-      window.removeEventListener('keydown', onKey)
+      node.close()
       scrollLock.unlock()
     }
-  }, [onClose, prefersReduced, scrollLock])
+  }, [scrollLock])
 
-  if (!project) return null
+  useLayoutEffect(() => {
+    const node = dialog.current
+    const cover = shelf.current?.cover(index)
+    if(!cover){
+      const id = requestAnimationFrame(()=>{playCue('load');setLoaded(true)})
+      return ()=>cancelAnimationFrame(id)
+    }
+    for(const part of ['image','spine']){
+      const art=node.querySelector('.flying-'+part)
+      art.width=cover[part].width
+      art.height=cover[part].height
+      art.getContext('2d').drawImage(cover[part],0,0)
+    }
+    const {timeline:flight} = tapeFlight(node,cover)
+    motion.current = flight
+    flight.eventCallback('onComplete',()=>setLoaded(true))
+    return ()=>{motion.current?.revert(); motion.current=null}
+  },[index,shelf])
 
-  // Portal to <body> so the player escapes the Work section's stacking context and pinned cards
+  function eject(next=null) {
+    const finish = ()=>next ? onChange(next) : onClose()
+    setLoaded(false)
+    let flight = motion.current
+    enableAudio()
+    if(!flight){ playCue('eject');return finish() }
+    if(!flight.progress())return finish()
+    if(!flight.reversed())stopCue()
+    if(!flight.reversed() && flight.progress()===1){
+      // The user may have resized the window or scrolled the deck during playback.
+      const node = dialog.current
+      node.querySelector('.deck').scrollTop=0
+      const cover = shelf.current?.cover(index)
+      if(!cover)return finish()
+      flight.revert()
+      const rebuilt = tapeFlight(node,cover)
+      flight = rebuilt.timeline.progress(1,true)
+      // Seeking silently skips render callbacks as well as the sound cues.
+      rebuilt.draw()
+      motion.current = flight
+    }
+    flight.eventCallback('onReverseComplete',finish).timeScale(next ? 2 : 1.35).reverse()
+  }
+
+  function skip(step) {
+    if(loaded)eject(projects[(index + step + projects.length) % projects.length])
+  }
+
   return createPortal(
-    <div
-      ref={overlayRef}
-      className="fixed inset-0 flex items-center justify-center px-4"
-      style={{ zIndex: 10010, background: 'rgba(8,8,8,0.9)', backdropFilter: 'blur(12px)' }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${project.title}, now screening`}
-    >
-      <div
-        ref={cardRef}
-        className="relative rounded-2xl overflow-hidden"
-        style={{
-          background: '#F5F0E8',
-          color: '#1A1A1A',
-          // Keep the 16:9 player under ~58vh tall so the whole ticket fits on a laptop screen
-          width: 'min(960px, calc(58vh * 16 / 9 + 48px), 100%)',
-          maxHeight: '92vh',
-          overflowY: 'auto',
-        }}
-      >
-        {/* Header */}
-        <div className="px-6 pt-5 pb-3 flex items-center justify-between">
-          <span className="font-mono text-xs tracking-widest flex items-center gap-2" style={{ color: '#888' }}>
-            <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: '#1A1A1A', animation: prefersReduced ? 'none' : 'pulse 2s infinite' }} />
-            NOW SCREENING
-          </span>
-          <button
-            ref={closeRef}
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:opacity-70 transition-opacity"
-            style={{ background: 'rgba(26,26,26,0.08)', border: 'none', cursor: 'pointer' }}
-            aria-label="Close lightbox"
-          >
-            <X size={16} color="#1A1A1A" />
+    <dialog className="deck-stage" style={{'--tape':project.accent}} ref={dialog} aria-labelledby="deck-title"
+      onCancel={e => {e.preventDefault(); eject()}}
+      onClick={e => {if(e.target === e.currentTarget) eject()}}
+      onKeyDown={e => {
+        if (e.key === 'ArrowRight') skip(1)
+        if (e.key === 'ArrowLeft') skip(-1)
+      }}>
+      <div className="deck-shade"/>
+      <div className="deck">
+      <div className="deck-body">
+        <header className="deck-bar">
+          <div className="bv-brand">BILLU <small>Digital VTR</small></div>
+          <span className="tape-slot" aria-hidden="true"><i>Digital BETACAM</i></span>
+          <button onClick={()=>eject()} aria-label="Eject and close player" className="deck-key deck-eject">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 10L8 2L15 10ZM1 12H15V15H1Z"/></svg>
+            Eject
           </button>
+        </header>
+        <div className="deck-bezel">
+          <div className="deck-screen" key={project.id} style={{backgroundImage:'url('+project.image+')'}}>
+            {loaded && (embed ? <iframe src={embed.src} title={project.title+' video'}
+              allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"/> :
+              <img src={project.image} alt={project.title+' production still'}/>)}
+          </div>
         </div>
-
-        <div className="ticket-perforation mx-4 mb-4" />
-
-        {/* Player — falls back to the still if the link can't be embedded */}
-        <div className="mx-6 mb-5 rounded-xl overflow-hidden" style={{ aspectRatio: '16 / 9', background: '#080808' }}>
-          {embed ? (
-            <iframe
-              src={embed.src}
-              title={`${project.title} video`}
-              className="w-full h-full block"
-              style={{ border: 0 }}
-              allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          ) : project.image && (
-            <img
-              src={project.image}
-              alt={`${project.title} still`}
-              className="w-full h-full"
-              style={{ objectFit: 'cover', filter: 'brightness(0.8) contrast(1.05)' }}
-            />
-          )}
+        <div className="deck-transport">
+          <div className="deck-indicator"><i/> {loaded ? (embed ? 'VTR' : 'STILL') : 'LOAD'} <span>VOL. {volume}</span></div>
+          <DeckCounter key={project.id} loaded={loaded}/>
+          <div className="deck-keys">
+            <SoundSwitch compact/>
+            <button disabled={!loaded} className="deck-key" aria-label="Previous tape" onClick={()=>skip(-1)}><SkipBack size={15} fill="currentColor"/>Prev</button>
+            <button disabled={!loaded} className="deck-key" aria-label="Next tape" onClick={()=>skip(1)}>Next<SkipForward size={15} fill="currentColor"/></button>
+          </div>
         </div>
-
-        {/* Title + metadata */}
-        <div className="px-6 mb-4 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
-          <h3 className="font-display" style={{ fontSize: 'clamp(28px, 4vw, 44px)', letterSpacing: '0.03em', lineHeight: 1, margin: 0 }}>
-            {project.title}
-          </h3>
-          <ProjectMeta project={project} color="#999" valueColor="#555" />
-        </div>
-
-        <div className="ticket-perforation mx-4 mb-4" />
-
-        {/* Footer */}
-        <div className="px-6 pb-5 flex items-center justify-between gap-4">
-          <span className="font-mono" style={{ fontSize: '10px', color: '#999', letterSpacing: '0.12em' }}>
-            ESC TO LEAVE THE THEATRE
-          </span>
-          {project.url && project.url !== '#' && (
-            <a
-              href={project.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-xl px-4 py-2.5 font-mono text-xs tracking-widest hover:opacity-80 transition-opacity"
-              style={{ background: '#1A1A1A', color: '#F5F0E8', letterSpacing: '0.1em', textDecoration: 'none', fontSize: '10px' }}
-            >
-              WATCH ON {provider ? provider.toUpperCase() : 'SITE'}
-              <ArrowUpRight size={12} />
-            </a>
-          )}
+        <section className="deck-label bv-paper" aria-live="polite">
+          <div>
+            <h3 id="deck-title">{project.title}</h3>
+            <p>{project.role} · {project.client}{project.year && ' / '+project.year}</p>
+            <div className="deck-type">{project.type} {embed &&
+              <a href={project.url} target="_blank" rel="noopener noreferrer">Watch on {provider}<ArrowUpRight size={14}/></a>}
+            </div>
+          </div>
+          <div className="deck-stub"><b className="bv-vhs">DigiBeta</b><i className="bv-code"/>BW-{volume}</div>
+        </section>
+      </div>
+      </div>
+      <div className="flight" aria-hidden="true">
+        <div className="cassette"/>
+        <div className="flying-cover">
+          <canvas className="flying-image"/>
+          <canvas className="flying-spine"/>
         </div>
       </div>
-    </div>,
-    document.body
+    </dialog>, document.body
   )
 }

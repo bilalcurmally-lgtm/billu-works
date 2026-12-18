@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { useMagneticButton } from '../utils/useMagneticButton'
 import { useReducedMotion } from '../utils/useReducedMotion'
 import { useScrollLock } from '../utils/useScrollLock'
@@ -83,12 +83,6 @@ export default function TicketNav() {
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && open) closeNav() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open])
-
   const openNav = () => {
     if (isAnimating.current || open) return
     isAnimating.current = true
@@ -97,11 +91,12 @@ export default function TicketNav() {
 
     gsap.set(overlayRef.current, { display: 'flex', scale: 0.6, opacity: 0, transformOrigin: 'top right' })
     const tl = gsap.timeline({ onComplete: () => { isAnimating.current = false } })
-    tl.to(overlayRef.current, { scale: 1, opacity: 1, duration: 0.4, ease: 'power3.out' })
+    tl.to(overlayRef.current, { scale: 1, opacity: 1, duration: prefersReduced ? 0 : 0.4, ease: 'power3.out' })
+    overlayRef.current.querySelector('button')?.focus({preventScroll:true})
     tlRef.current = tl
   }
 
-  const closeNav = () => {
+  const closeNav = useCallback(() => {
     if (isClosing.current || !open) return
     isClosing.current = true
     isAnimating.current = true
@@ -112,14 +107,29 @@ export default function TicketNav() {
     const tl = gsap.timeline({
       onComplete: () => {
         setOpen(false)
+        stubRef.current?.focus({preventScroll:true})
         gsap.set(overlayRef.current, { display: 'none' })
         isAnimating.current = false
         isClosing.current = false
       }
     })
-    tl.to(overlayRef.current, { scale: 0.6, opacity: 0, duration: 0.3, ease: 'power3.in', transformOrigin: 'top right' })
+    tl.to(overlayRef.current, { scale: 0.6, opacity: 0, duration: prefersReduced ? 0 : 0.3, ease: 'power3.in', transformOrigin: 'top right' })
     tlRef.current = tl
-  }
+  }, [open, prefersReduced, scrollLock])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = e => {
+      if (e.key === 'Escape') closeNav()
+      if (e.key !== 'Tab') return
+      const buttons = overlayRef.current.querySelectorAll('button')
+      const first = buttons[0], last = buttons[buttons.length - 1]
+      if (e.shiftKey && document.activeElement === first) {e.preventDefault(); last.focus()}
+      else if (!e.shiftKey && document.activeElement === last) {e.preventDefault(); first.focus()}
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, closeNav])
 
   const scrollTo = (id) => {
     closeNav()
@@ -140,7 +150,7 @@ export default function TicketNav() {
 
       gsap.to(window, {
         scrollTo: { y: el, offsetY: 0, autoKill: false },
-        duration: 1.2,
+        duration: prefersReduced ? 0 : 1.2,
         ease: 'power2.inOut',
         onComplete: () => {
           document.body.classList.remove('nav-scrolling')
@@ -156,83 +166,28 @@ export default function TicketNav() {
           COLLAPSED TICKET STUB
           Wide horizontal cinema ticket — fixed top-right
           ═══════════════════════════════════════════════════════════ */}
-      <div
+      <button
         ref={el => { stubRef.current = el; magneticRef.current = el }}
-        onClick={openNav}
-        className="fixed top-5 right-5 z-[9997] cursor-pointer select-none"
-        style={{ opacity: open ? 0 : 1, pointerEvents: open ? 'none' : 'auto', transition: 'opacity 0.2s' }}
+        onClick={openNav} aria-label="Open menu" aria-expanded={open}
+        aria-controls="video-menu" tabIndex={open?-1:0}
+        className="bv-nav bv-paper fixed top-5 right-5 z-[9997] cursor-pointer select-none"
+        style={{opacity:open?0:1,pointerEvents:open?'none':'auto',boxShadow:scrolled?'0 8px 32px #0009':'0 4px 20px #0006'}}
       >
-        <div
-          className="relative"
-          style={{
-            background: '#E8E2D4',
-            color: '#1A1A1A',
-            boxShadow: scrolled
-              ? '0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(232,226,212,0.1)'
-              : '0 4px 20px rgba(0,0,0,0.4)',
-            backdropFilter: scrolled ? 'blur(10px)' : 'none',
-            transition: 'box-shadow 0.3s ease',
-            borderRadius: '4px',
-          }}
-        >
-          {/* Corner notches */}
-          <Notch top left />
-          <Notch top />
-          <Notch left />
-          <Notch />
-
-          {/* Top row: avatar + text | perforation | hamburger */}
-          <div className="flex items-center" style={{ minWidth: '220px' }}>
-            {/* Left: avatar + label */}
-            <div className="flex items-center gap-2.5 px-4 py-2.5">
-              <div
-                className="rounded overflow-hidden flex-shrink-0"
-                style={{ width: '32px', height: '32px', background: '#333' }}
-              >
-                <img
-                  src="/images/hero-portrait.jpg"
-                  alt=""
-                  width={32}
-                  height={32}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.8)' }}
-                />
-              </div>
-              <span className="font-mono font-medium" style={{ fontSize: '11px', letterSpacing: '0.06em', color: '#1A1A1A', whiteSpace: 'nowrap' }}>
-                billu.works
-              </span>
-            </div>
-
-            {/* Vertical perforation with edge notches */}
-            <div className="relative self-stretch" style={{ width: '1px' }}>
-              <div style={{ position: 'absolute', top: 0, bottom: 0, left: '0', borderLeft: '2px dashed rgba(26,26,26,0.25)' }} />
-              <Notch top left z={3} />
-              <Notch left z={3} /> {/* bottom-left */}
-            </div>
-
-            {/* Right: hamburger */}
-            <div className="flex items-center justify-center px-5 py-2.5">
-              <div className="flex flex-col gap-[4px]">
-                <div style={{ width: '22px', height: '2.5px', background: '#1A1A1A', borderRadius: '1px' }} />
-                <div style={{ width: '22px', height: '2.5px', background: '#1A1A1A', borderRadius: '1px' }} />
-                <div style={{ width: '22px', height: '2.5px', background: '#1A1A1A', borderRadius: '1px' }} />
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
+          <span className="bv-brand">Billu.works</span>
+        <span className="bv-nav-end"><Menu size={22} strokeWidth={2.6}/></span>
+      </button>
 
       {/* ═══════════════════════════════════════════════════════════
           EXPANDED TICKET CARD
           ═══════════════════════════════════════════════════════════ */}
       <div
         ref={overlayRef}
-        className="fixed z-[9996] hidden"
+        id="video-menu" className="bv-paper bv-menu fixed z-[9996] hidden"
         style={{
           top: '16px',
           right: '16px',
-          width: 'clamp(300px, 85vw, 400px)',
-          background: '#E8E2D4',
+          width: 'min(90vw, 380px)',
+          backgroundColor: '#f6eedc',
           color: '#1A1A1A',
           flexDirection: 'column',
           borderRadius: '6px',
@@ -248,9 +203,7 @@ export default function TicketNav() {
 
         {/* Header */}
         <div className="flex items-center justify-between px-7 pt-7 pb-5">
-          <span className="font-mono" style={{ fontSize: '11px', letterSpacing: '0.12em', color: '#888' }}>
-            billu.works
-          </span>
+          <span className="bv-brand">Billu.works <small>Box office</small></span>
           <button
             onClick={closeNav}
             className="p-1 hover:opacity-60 transition-opacity"
@@ -313,11 +266,8 @@ export default function TicketNav() {
 
         <Perforation />
 
-        {/* Footer */}
-        <div className="px-7 py-4">
-          <span className="font-mono" style={{ fontSize: '9px', letterSpacing: '0.14em', color: '#888' }}>
-            ©2026 BILAL CURMALLY. ALL RIGHTS RESERVED.
-          </span>
+        <div className="bv-menu-end">
+          <b className="bv-vhs">01</b> BILAL CURMALLY <i className="bv-code"/> BW-01
         </div>
       </div>
 
