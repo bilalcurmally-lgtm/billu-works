@@ -89,9 +89,10 @@ export default function TicketNav() {
     setOpen(true)
     scrollLock.lock()
 
-    gsap.set(overlayRef.current, { display: 'flex', scale: 0.6, opacity: 0, transformOrigin: 'top right' })
+    // The ticket swings down from its top edge, like a card dropped onto the page.
+    gsap.set(overlayRef.current, { display: 'flex', rotationX: -78, scale: 0.92, opacity: 0, transformOrigin: '50% 0%', transformPerspective: 900 })
     const tl = gsap.timeline({ onComplete: () => { isAnimating.current = false } })
-    tl.to(overlayRef.current, { scale: 1, opacity: 1, duration: prefersReduced ? 0 : 0.4, ease: 'power3.out' })
+    tl.to(overlayRef.current, { rotationX: 0, scale: 1, opacity: 1, duration: prefersReduced ? 0 : 0.55, ease: 'back.out(1.25)' })
     overlayRef.current.querySelector('button')?.focus({preventScroll:true})
     tlRef.current = tl
   }
@@ -113,7 +114,7 @@ export default function TicketNav() {
         isClosing.current = false
       }
     })
-    tl.to(overlayRef.current, { scale: 0.6, opacity: 0, duration: prefersReduced ? 0 : 0.3, ease: 'power3.in', transformOrigin: 'top right' })
+    tl.to(overlayRef.current, { rotationX: -70, scale: 0.94, opacity: 0, duration: prefersReduced ? 0 : 0.3, ease: 'power2.in' })
     tlRef.current = tl
   }, [open, prefersReduced, scrollLock])
 
@@ -166,16 +167,20 @@ export default function TicketNav() {
           COLLAPSED TICKET STUB
           Wide horizontal cinema ticket — fixed top-right
           ═══════════════════════════════════════════════════════════ */}
-      <button
-        ref={el => { stubRef.current = el; magneticRef.current = el }}
-        onClick={openNav} aria-label="Open menu" aria-expanded={open}
-        aria-controls="video-menu" tabIndex={open?-1:0}
-        className="bv-nav bv-paper fixed top-5 right-5 z-[9997] cursor-pointer select-none"
-        style={{opacity:open?0:1,pointerEvents:open?'none':'auto',boxShadow:scrolled?'0 8px 32px #0009':'0 4px 20px #0006'}}
-      >
+      {/* The wrapper casts the card edge and shadow; the ticket mask would clip them on the button. */}
+      <span className="bv-nav-wrap fixed top-5 right-5 z-[9997]"
+        style={{opacity:open?0:1,pointerEvents:open?'none':'auto',transition:'opacity .2s'}}
+        data-scrolled={scrolled}>
+        <button
+          ref={el => { stubRef.current = el; magneticRef.current = el }}
+          onClick={openNav} aria-label="Open menu" aria-expanded={open}
+          aria-controls="video-menu" tabIndex={open?-1:0}
+          className="bv-nav bv-paper cursor-pointer select-none"
+        >
           <span className="bv-brand">Billu.works</span>
-        <span className="bv-nav-end"><Menu size={22} strokeWidth={2.6}/></span>
-      </button>
+          <span className="bv-nav-end"><Menu size={22} strokeWidth={2.6}/></span>
+        </button>
+      </span>
 
       {/* ═══════════════════════════════════════════════════════════
           EXPANDED TICKET CARD

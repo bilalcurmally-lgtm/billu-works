@@ -71,7 +71,7 @@ export default function Footer() {
           <div className="flex items-center gap-2">
             <span
               className="inline-block w-1.5 h-1.5 rounded-full"
-              style={{ background: '#22c55e', boxShadow: '0 0 6px #22c55e', animation: 'pulse 2s infinite' }}
+              style={{ background: '#7fb08a', boxShadow: '0 0 6px #7fb08a99', animation: 'pulse 2s infinite' }}
             />
             <span className="font-mono" style={{ color: '#888', fontSize: '11px', letterSpacing: '0.15em' }}>
               SESSION {timecode}

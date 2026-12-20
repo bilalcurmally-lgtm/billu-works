@@ -53,6 +53,8 @@ function Collection({position, move, open, fallback, engine}) {
     engine.current?.tilt(x,(e.clientY-r.top)/r.height*2-1)
     if(!drag.current)return
     const dx=e.clientX-drag.current.x
+    drag.current.samples.push([e.timeStamp,e.clientX])
+    if(drag.current.samples.length>12)drag.current.samples.shift()
     if(Math.abs(dx)>8){
       ignoreClick.current=true
       engine.current?.move(position-Math.max(-1,Math.min(1,dx/(r.height*.65))))
@@ -61,15 +63,24 @@ function Collection({position, move, open, fallback, engine}) {
   function finish(e){
     if(!drag.current)return
     const dx=e.clientX-drag.current.x
+    const samples=drag.current.samples
     drag.current=null
-    if(e.type==='pointerup'&&Math.abs(dx)>44)move(dx<0?1:-1)
+    // A flick carries on past the release point, up to two extra tapes.
+    // Speed over the last tenth of a second before release.
+    const [t0,x0]=samples.find(([t])=>e.timeStamp-t<=100)??[e.timeStamp,e.clientX]
+    const speed=e.timeStamp-t0>8?(e.clientX-x0)/(e.timeStamp-t0):0
+    const width=e.currentTarget.getBoundingClientRect().height*.65
+    let steps=-Math.round((dx+speed*220)/width)
+    steps=Math.max(-3,Math.min(3,steps))
+    if(!steps&&Math.abs(dx)>44)steps=dx<0?1:-1
+    if(e.type==='pointerup'&&steps)move(steps)
     else engine.current?.move(position)
     engine.current?.tilt(0,0)
   }
   return <div className="vhs-stage" data-ready={ready}
     onPointerDown={e=>{
       if(e.button!==0)return
-      drag.current={x:e.clientX};ignoreClick.current=false
+      drag.current={x:e.clientX,samples:[[e.timeStamp,e.clientX]]};ignoreClick.current=false
       e.target.setPointerCapture(e.pointerId)
     }}
     onPointerMove={pointerMove} onPointerUp={finish} onPointerCancel={finish}

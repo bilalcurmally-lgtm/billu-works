@@ -115,7 +115,7 @@ export default function Hero() {
         <div className="hidden md:flex items-center gap-2 mt-1">
           <span
             className="inline-block w-2 h-2 rounded-full"
-            style={{ background: '#22c55e', boxShadow: '0 0 8px #22c55e', animation: 'pulse 2s infinite' }}
+            style={{ background: '#7fb08a', boxShadow: '0 0 8px #7fb08a99', animation: 'pulse 2s infinite' }}
           />
           <span className="font-mono text-xs" style={{ color: '#aaa', fontSize: '12px' }}>
             Taking on new projects

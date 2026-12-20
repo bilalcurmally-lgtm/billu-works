@@ -30,6 +30,28 @@ export default function OpeningAnimation({ onComplete }) {
   const tlRef       = useRef(null)
   const pulseRef    = useRef(null)
   const doneRef     = useRef(false)
+  // Where the viewer seems to stand, for the BILLU extrusion. -1..1 each way.
+  const lookRef     = useRef({ x: 0.3, y: 0.55 })
+  const swayRef     = useRef(null)
+
+  const applyLook = () => {
+    const name = nameRef.current
+    if (!name) return
+    const { x, y } = lookRef.current
+    name.style.setProperty('--ex', x.toFixed(3))
+    name.style.setProperty('--ey', y.toFixed(3))
+    gsap.set(name, { rotationY: x * 7, rotationX: -y * 5, transformPerspective: 1400 })
+  }
+
+  const onLook = (e) => {
+    if (doneRef.current || prefersReduced || e.pointerType === 'touch') return
+    swayRef.current?.kill()
+    gsap.to(lookRef.current, {
+      x: (e.clientX / window.innerWidth) * 2 - 1,
+      y: (e.clientY / window.innerHeight) * 2 - 1,
+      duration: 0.7, ease: 'power3.out', overwrite: true, onUpdate: applyLook,
+    })
+  }
 
   const prefersReduced = useReducedMotion()
 
@@ -46,6 +68,7 @@ export default function OpeningAnimation({ onComplete }) {
     enableAudio()
     tlRef.current?.kill()
     pulseRef.current?.kill()
+    swayRef.current?.kill()
     ticketRef.current.classList.add('tearing')
     const face = floatRef.current
     const stub = stubRef.current
@@ -92,6 +115,11 @@ export default function OpeningAnimation({ onComplete }) {
 
     const face=floatRef.current
     gsap.set(face,{rotationX:-48,rotationY:22,rotation:9,y:18})
+    applyLook()
+    // Without a mouse, the title turns slowly on its own to show its depth.
+    swayRef.current = gsap.to(lookRef.current, {
+      x: -0.35, y: 0.25, duration: 4.2, ease: 'sine.inOut', yoyo: true, repeat: -1, onUpdate: applyLook,
+    })
     tl
       .to(presentsRef.current, { opacity: 1, duration: 0.5, delay: 0.25, ease: 'power2.out' })
       .to(nameRef.current, { opacity: 1, duration: 0.7, ease: 'power3.out' }, '-=0.15')
@@ -119,7 +147,7 @@ export default function OpeningAnimation({ onComplete }) {
         },
       }, '<')
 
-    return () => { tl.kill(); pulseRef.current?.kill() }
+    return () => { tl.kill(); pulseRef.current?.kill(); swayRef.current?.kill() }
   }, []) // eslint-disable-line -- one-time animation, intentionally no deps
 
   const onKeyDown = (e) => {
@@ -131,6 +159,7 @@ export default function OpeningAnimation({ onComplete }) {
       ref={overlayRef}
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden"
       style={{ background: '#080808' }}
+      onPointerMove={onLook}
     >
       <SoundSwitch />
       {/* Portrait — atmospheric ghost behind everything */}
@@ -162,21 +191,18 @@ export default function OpeningAnimation({ onComplete }) {
         BILLU.WORKS PRESENTS
       </div>
 
-      {/* BILLU — clean gradient text over the ghost portrait */}
+      {/* BILLU: a gradient face over an extruded block that turns with the viewer */}
       <div
         ref={nameRef}
-        className="font-display select-none text-center leading-none mb-8 relative"
+        className="billu-title font-display select-none text-center leading-none mb-8 relative"
         style={{
           fontSize: 'min(48svh, clamp(9rem, 28vw, 38rem))',
           letterSpacing: '-0.03em',
           lineHeight: 1,
-          backgroundImage: 'linear-gradient(to bottom, #F5F5F0 0%, #F5F5F0 35%, #888888 70%, #3a3a3a 100%)',
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
         }}
       >
-        BILLU
+        <span className="billu-depth" aria-hidden="true" data-text="BILLU"/>
+        <span className="billu-face">BILLU</span>
       </div>
 
       {/* Cinema ticket: body + tear-off stub */}
@@ -202,6 +228,8 @@ export default function OpeningAnimation({ onComplete }) {
           style.setProperty('--glint',50+x*54+'%')
           style.setProperty('--fold',-14-22*Math.max(0,x)+'deg')
         }} onPointerLeave={e=>e.currentTarget.removeAttribute('style')}>
+          {[1,2,3,4,5,6].map(k=><i key={'m'+k} aria-hidden="true" className="pass-depth pass-depth-main" style={{'--z':-k*1.5+'px','--k':k}}/>)}
+          {[1,2,3,4,5,6].map(k=><i key={'s'+k} aria-hidden="true" className="pass-depth pass-depth-stub" style={{'--z':-k*1.5+'px','--k':k}}/>)}
           <div ref={bodyRef} className="pass-main bv-paper">
             <div className="pass-photo"><b>Admit One</b></div>
             <div className="pass-print">

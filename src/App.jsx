@@ -29,6 +29,9 @@ function isKnownPath() {
 }
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
+// A frame that runs long (a video player loading, the browser painting the deck)
+// holds the motion for a beat instead of skipping it ahead.
+gsap.ticker.lagSmoothing(120, 33)
 
 function shouldSkipIntro() {
   if (['#work','#about'].includes(window.location.hash)) return true

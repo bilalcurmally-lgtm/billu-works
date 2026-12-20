@@ -1,6 +1,40 @@
 import { createCassette } from './cassette'
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { CASE_HEIGHT, caseKit, studio } from './caseModel'
+
+// A copy of a case material for the floor reflection. It fades out with
+// distance below the floor line, so the mirror image melts into the dark.
+function reflection(source){
+  const material=source.clone()
+  material.transparent=true
+  material.depthWrite=false
+  material.userData.floor={value:0}
+  material.userData.strength={value:.24}
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.uFloor=material.userData.floor
+    shader.uniforms.uStrength=material.userData.strength
+    shader.vertexShader='varying float vWorldY;\n'+shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\nvWorldY=(modelMatrix*vec4(transformed,1.0)).y;')
+    shader.fragmentShader='uniform float uFloor;\nuniform float uStrength;\nvarying float vWorldY;\n'+
+      shader.fragmentShader.replace('#include <dithering_fragment>',
+      '#include <dithering_fragment>\ngl_FragColor.a*=uStrength*pow(1.0-smoothstep(0.0,1.7,uFloor-vWorldY),1.6);')
+  }
+  return material
+}
+
+// A soft dark patch where each case meets the floor.
+function contactShadow(){
+  const c=document.createElement('canvas')
+  c.width=256;c.height=128
+  const ctx=c.getContext('2d')
+  ctx.setTransform(1,0,0,.5,0,32)
+  const g=ctx.createRadialGradient(128,64,0,128,64,124)
+  g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(.35,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.fillStyle=g;ctx.fillRect(0,0,256,256)
+  const map=new T.CanvasTexture(c)
+  map.colorSpace=T.SRGBColorSpace
+  return map
+}
 
 // A wraparound paper jacket, printed separately from the molded black case.
 const art = {
@@ -98,19 +132,19 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
   const surface=display ? document.createElement('canvas') : canvas
   const renderer=new T.WebGLRenderer({canvas:surface,antialias:true,alpha:true})
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.1,60)
-  camera.position.z=9
-  const ambient=new T.AmbientLight(0xffffff,1.35)
+  // Sit the camera a little low and back so the floor below the cases shows.
+  camera.position.set(0,-.48,10.8)
+  const ambient=new T.AmbientLight(0xffffff,1.2)
   const light=new T.DirectionalLight(0xfffbef,2.05)
   light.position.set(-3,5,7)
   const edge=new T.DirectionalLight(0xe1eeff,1.38)
   edge.position.set(4,1,-3);scene.add(light,ambient,edge)
-  const plastic=new T.MeshStandardMaterial({color:0x172d5f,roughness:.38})
-  const lip=new T.MeshStandardMaterial({color:0x283f71,roughness:.41})
-  const shell=new RoundedBoxGeometry(2.36,3.88,.51,3,.047)
-  const face=new T.PlaneGeometry(2.325,3.78),side=new T.PlaneGeometry(.48,3.78)
-  const ridge=new T.BoxGeometry(2.26,.012,.49)
+  const env=studio(renderer)
+  const kit=caseKit(env)
+  const shadowMap=contactShadow()
+  const shadowPlane=new T.PlaneGeometry(3.3,1.3)
   let cassette
-  const cases=[],jackets=[]
+  const cases=[],jackets=[],mirrors=[],shadows=[]
   const grain=paperGrain()
   const initialScale=display ? .75 : 1
   let inView=false,started=false,idleId=null
@@ -123,31 +157,33 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
     if(inView)request()
   })
   if(display)visible.observe(canvas)
-  let frame=0,disposed=false,ready=false,goal=initial,current=initial,lean=0,tilt=0,lx=0,ly=0,last=0,spread=3
-  function place(group,geometry,material,x,y,z,rot=0){
-    const o=new T.Mesh(geometry,material)
-    o.position.set(x,y,z);o.rotation.y=rot;group.add(o)
-  }
+  let frame=0,disposed=false,ready=false,goal=initial,current=initial,velocity=0,lean=0,tilt=0,lx=0,ly=0,last=0,spread=3
   Promise.all([document.fonts.load('80px "Bebas Neue"'),document.fonts.load('36px "JetBrains Mono"'),
     ...images.map(image=>image.decode())
   ]).then(()=>{
     if(disposed)return
     projects.forEach((p,i)=>{
-      const box=new T.Group()
-      const material=spine=>new T.MeshStandardMaterial({
-        map:print(p,i,images[i],spine,renderer,grain,initialScale),roughness:.46,
-      })
+      const material=spine=>kit.jacket(print(p,i,images[i],spine,renderer,grain,initialScale))
       const poster=material(false),spine=material(true)
-      jackets.push({poster,spine})
-      place(box,shell,plastic,0,0,0)
-      place(box,face,poster,0,0,.256)
-      for(const s of [-1,1]){
-        place(box,side,spine,1.181*s,0,0,s*Math.PI/2)
-        place(box,ridge,lip,0,1.916*s,0)
-      }
+      // A faint mirror image on the floor, faded out below the case.
+      const mirrorPoster=reflection(poster),mirrorSpine=reflection(spine)
+      jackets.push({poster,spine,mirrorPoster,mirrorSpine})
+      const box=kit.build(poster,spine)
       cases.push(box);scene.add(box)
+      const mirror=kit.build(mirrorPoster,mirrorSpine,
+        {plastic:reflection(kit.plastic),lip:reflection(kit.lip)})
+      mirror.renderOrder=-1
+      mirrors.push(mirror);scene.add(mirror)
+      const shadow=new T.Mesh(shadowPlane,new T.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false}))
+      shadow.rotation.x=-Math.PI/2
+      shadows.push(shadow);scene.add(shadow)
     })
     ready=true;render(performance.now());onReady()
+    // Build the tape flight's 3D stage while the shelf sits idle.
+    if(!reduced)idle(()=>{
+      if(disposed)return
+      try { cassette ??= createCassette();cassette.warm() } catch { /* The flight falls back to a plain open. */ }
+    })
   }).catch(()=>{if(!disposed)onFail()})
   function request(){if(!disposed&&!frame&&ready)frame=requestAnimationFrame(render)}
 
@@ -182,7 +218,7 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
       const i=waiting.has(selected)?selected:waiting.keys().next().value
       const image=waiting.get(i)
       waiting.delete(i)
-      const {poster,spine}=jackets[i]
+      const {poster,spine,mirrorPoster,mirrorSpine}=jackets[i]
       // Swap both maps in one idle turn. The existing meshes retain their
       // transforms, and the flight animation reads the very same maps.
       let front,edge
@@ -197,7 +233,7 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
         return
       }
       poster.map.dispose();spine.map.dispose()
-      poster.map=front;spine.map=edge
+      poster.map=mirrorPoster.map=front;spine.map=mirrorSpine.map=edge
       request()
     },{timeout:1500})
   }
@@ -205,25 +241,76 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
   function render(t){
     frame=0
     if(disposed)return
-    const k=reduced?1:1-Math.exp(-Math.min(45,t-last)*.013)
+    const ms=Math.min(45,t-last)
+    const k=reduced?1:1-Math.exp(-ms*.013)
     last=t
-    current+=(goal-current)*k;lx+=(lean-lx)*k;ly+=(tilt-ly)*k
+    if(reduced){current=goal;velocity=0}
+    else{
+      // A slightly underdamped spring: the shelf overshoots a touch and settles.
+      const stiffness=95,damping=2*Math.sqrt(stiffness)*.72
+      const steps=Math.max(1,Math.ceil(ms/8)),h=ms/1000/steps
+      for(let s=0;s<steps;s++){
+        velocity+=(stiffness*(goal-current)-damping*velocity)*h
+        current+=velocity*h
+      }
+    }
+    lx+=(lean-lx)*k;ly+=(tilt-ly)*k
     cases.forEach((box,i)=>{
       const angle=(i-current)*2*Math.PI/projects.length
       const x=Math.sin(angle),depth=Math.cos(angle)
+      const scale=(1-.096*(1-depth))*T.MathUtils.smoothstep(depth,-.95,-.54)
+      const facing=Math.max(depth,0)
       box.visible=depth>-.95
       box.position.set(spread*x,-.035*(1-depth),2.1*(depth-1))
-      box.rotation.set(.028+ly*.115*Math.max(depth,0),-1.04*x+(.30+lx*.42)*Math.max(depth,0),-.024*x)
-      box.scale.setScalar((1-.096*(1-depth))*T.MathUtils.smoothstep(depth,-.95,-.54))
-      for(const mesh of box.children)if(mesh.material.map)mesh.material.color.setScalar(.56+.44*Math.max(depth,0))
+      box.rotation.set(.028+ly*.115*facing,-1.04*x+(.30+lx*.42)*facing,-.024*x)
+      box.scale.setScalar(scale)
+      const shade=.56+.44*facing
+      for(const mesh of box.children)if(mesh.material.map)mesh.material.color.setScalar(shade)
+      // Mirror the case about the floor it stands on.
+      const floor=box.position.y-CASE_HEIGHT/2*scale
+      const mirror=mirrors[i]
+      mirror.visible=box.visible
+      mirror.position.set(box.position.x,2*floor-box.position.y,box.position.z)
+      mirror.rotation.set(-box.rotation.x,box.rotation.y,-box.rotation.z)
+      mirror.scale.set(scale,-scale,scale)
+      for(const mesh of mirror.children){
+        mesh.material.userData.floor.value=floor
+        mesh.material.userData.strength.value=.16*facing+.1
+        if(mesh.material.map)mesh.material.color.setScalar(shade)
+      }
+      const shadow=shadows[i]
+      shadow.visible=box.visible
+      shadow.position.set(box.position.x,floor+.004,box.position.z+.05)
+      shadow.rotation.z=box.rotation.y
+      shadow.scale.setScalar(scale)
+      shadow.material.opacity=.85*T.MathUtils.smoothstep(depth,-.6,.2)
     })
     renderer.render(scene,camera)
     if(display){
       display.globalCompositeOperation='copy'
       display.drawImage(surface,0,0)
     }
-    if(Math.abs(goal-current)+Math.abs(lx-lean)+Math.abs(ly-tilt)>.001)request()
-    else scheduleUpgrade()
+    if(Math.abs(goal-current)+Math.abs(velocity)*.05+Math.abs(lx-lean)+Math.abs(ly-tilt)>.0008)request()
+    else{current=goal;velocity=0;scheduleUpgrade()}
+  }
+  // Where the selected case sits on screen, for the tape flight to start from.
+  function onScreen(box){
+    const r=canvas.getBoundingClientRect()
+    const point=y=>{
+      const v=new T.Vector3(0,y,0)
+      box.localToWorld(v).project(camera)
+      return {x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}
+    }
+    box.updateWorldMatrix(true,false)
+    const top=point(CASE_HEIGHT/2),bottom=point(-CASE_HEIGHT/2),middle=point(0)
+    // The same view in page pixels, so the flight can start from exactly this frame:
+    // k is pixels per shelf unit on the page plane, the eye is this camera.
+    const k=r.height/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*camera.position.z)
+    const ox=r.left+r.width/2,oy=r.top+r.height/2
+    const start={cx:ox+(box.position.x-camera.position.x)*k,cy:oy-(box.position.y-camera.position.y)*k,cz:box.position.z*k,
+      cs:k,cpitch:box.rotation.x,cyaw:box.rotation.y,croll:box.rotation.z,
+      ox,oy,dist:camera.position.z*k}
+    return {x:middle.x,y:middle.y,height:bottom.y-top.y,start}
   }
   const observer=new ResizeObserver(()=>{
     const {clientWidth:w,clientHeight:h}=canvas
@@ -239,9 +326,8 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
   return {
     cover(index){
       if(!ready || reduced)return null
-      const r=canvas.getBoundingClientRect()
       try { cassette ??= createCassette() } catch { return null }
-      return {cassette,project:projects[index],index,image:jackets[index].poster.map.image,spine:jackets[index].spine.map.image,x:r.left+r.width/2,y:r.top+r.height/2,height:r.height*.86}
+      return {cassette,project:projects[index],index,image:jackets[index].poster.map.image,spine:jackets[index].spine.map.image,...onScreen(cases[index])}
     },
     refresh:request,
     move(n){goal=n;request()},
@@ -254,10 +340,10 @@ export function mountShelf(canvas,projects,initial,reduced,onReady,onFail,images
       for(const image of originals.values())image.removeAttribute('src')
       originals.clear();waiting.clear()
       surface.removeEventListener('webglcontextlost',onFail)
-      const materials=new Set([plastic,lip])
+      const materials=new Set()
       scene.traverse(o=>{if(o.material)materials.add(o.material)})
       for(const m of materials){m.map?.dispose();m.dispose()}
-      for(const g of [shell,face,side,ridge])g.dispose()
+      kit.dispose();shadowPlane.dispose();shadowMap.dispose();env.dispose()
       cassette?.dispose()
       renderer.dispose()
     }

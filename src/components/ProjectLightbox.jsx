@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, SkipBack, SkipForward } from 'lucide-react'
 import { useScrollLock } from '../utils/useScrollLock'
@@ -20,6 +20,35 @@ export default function ProjectLightbox({ project, shelf, onClose, onChange }) {
 
   const motion = useRef(null)
   const [loaded,setLoaded] = useState(false)
+  // The deck shows a tracking still until the player reports real playback.
+  const [locked,setLocked] = useState(false)
+
+  useEffect(() => {
+    if(!loaded)return
+    const frame = dialog.current.querySelector('.deck-screen iframe')
+    if(!frame){
+      const id = setTimeout(()=>setLocked(true),450)
+      return ()=>clearTimeout(id)
+    }
+    const target = frame.contentWindow
+    const youtube = embed.provider === 'YouTube'
+    const origin = youtube ? 'https://www.youtube-nocookie.com' : 'https://player.vimeo.com'
+    const listen = () => target.postMessage(JSON.stringify(youtube
+      ? {event:'listening',id:'lock'}
+      : {method:'addEventListener',value:'playProgress'}), origin)
+    function receive(e){
+      if(e.source !== target)return
+      let message
+      try {message = typeof e.data === 'string' ? JSON.parse(e.data) : e.data} catch {return}
+      const info = message?.info
+      if(info?.playerState === 1 || info?.currentTime > 0 || message?.event === 'playProgress')setLocked(true)
+    }
+    window.addEventListener('message',receive)
+    const poll = setInterval(listen,400)
+    // Autoplay can be blocked. Hand over to the player's own play button then.
+    const fallback = setTimeout(()=>setLocked(true),4500)
+    return ()=>{window.removeEventListener('message',receive);clearInterval(poll);clearTimeout(fallback)}
+  }, [loaded, embed?.provider])
 
   useLayoutEffect(() => {
     const node = dialog.current
@@ -38,12 +67,6 @@ export default function ProjectLightbox({ project, shelf, onClose, onChange }) {
       const id = requestAnimationFrame(()=>{playCue('load');setLoaded(true)})
       return ()=>cancelAnimationFrame(id)
     }
-    for(const part of ['image','spine']){
-      const art=node.querySelector('.flying-'+part)
-      art.width=cover[part].width
-      art.height=cover[part].height
-      art.getContext('2d').drawImage(cover[part],0,0)
-    }
     const {timeline:flight} = tapeFlight(node,cover)
     motion.current = flight
     flight.eventCallback('onComplete',()=>setLoaded(true))
@@ -53,6 +76,7 @@ export default function ProjectLightbox({ project, shelf, onClose, onChange }) {
   function eject(next=null) {
     const finish = ()=>next ? onChange(next) : onClose()
     setLoaded(false)
+    setLocked(false)
     let flight = motion.current
     enableAudio()
     if(!flight){ playCue('eject');return finish() }
@@ -71,7 +95,13 @@ export default function ProjectLightbox({ project, shelf, onClose, onChange }) {
       rebuilt.draw()
       motion.current = flight
     }
-    flight.eventCallback('onReverseComplete',finish).timeScale(next ? 2 : 1.35).reverse()
+    // Rewound to the start, the flight puts the deck back to full opacity. React
+    // takes a few frames to remove the player, so keep the deck hidden until then.
+    const done = ()=>{dialog.current.querySelector('.deck').style.opacity=0;finish()}
+    flight.eventCallback('onReverseComplete',done).timeScale(next ? 2 : 1.35).pause()
+    // Let the video player tear down first, so the tape leaves the slot smoothly.
+    const go = flight
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(motion.current===go)go.reverse()}))
   }
 
   function skip(step) {
@@ -103,6 +133,10 @@ export default function ProjectLightbox({ project, shelf, onClose, onChange }) {
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"/> :
               <img src={project.image} alt={project.title+' production still'}/>)}
+            <div className="deck-signal" data-locked={locked} aria-hidden="true"
+              style={{backgroundImage:'url('+project.image+')'}}>
+              <span>{loaded ? 'TRACKING' : 'NO SIGNAL'}</span>
+            </div>
           </div>
         </div>
         <div className="deck-transport">
@@ -128,10 +162,6 @@ export default function ProjectLightbox({ project, shelf, onClose, onChange }) {
       </div>
       <div className="flight" aria-hidden="true">
         <div className="cassette"/>
-        <div className="flying-cover">
-          <canvas className="flying-image"/>
-          <canvas className="flying-spine"/>
-        </div>
       </div>
     </dialog>, document.body
   )

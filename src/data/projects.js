@@ -1,7 +1,7 @@
 export const projects = [
   {
     id: 'frying-pan-tower',
-    accent: '#ec7546',
+    accent: '#bd8f74',
     title: 'FRYING PAN TOWER',
     client: 'Qualified Captain',
     role: 'Editor, Colorist',
@@ -14,7 +14,7 @@ export const projects = [
   },
   {
     id: 'oifc-underwater-drone',
-    accent: '#8dc9e0',
+    accent: '#a3b6bd',
     title: 'UNDERWATER DRONE FISHING',
     client: 'OIFC',
     role: 'Editor, Colorist',
@@ -28,7 +28,7 @@ export const projects = [
   },
   {
     id: 'tcl-champions-trophy',
-    accent: '#f05b46',
+    accent: '#b5786a',
     title: 'TCL CHAMPIONS TROPHY',
     client: 'TCL',
     role: 'Editor, Post Supervisor',
@@ -41,7 +41,7 @@ export const projects = [
   },
   {
     id: 'showreel',
-    accent: '#eac768',
+    accent: '#c4b083',
     title: 'SHOWREEL',
     client: 'DreamTeamFilms',
     role: 'Editor, Post Supervisor',
