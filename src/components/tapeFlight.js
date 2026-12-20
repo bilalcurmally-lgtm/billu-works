@@ -37,10 +37,12 @@ export function tapeFlight(node,cover) {
   const draw=()=>cover.cassette.draw(s)
   draw()
   const tl=gsap.timeline({defaults:{ease:'power2.inOut'},onUpdate:draw})
-  tl.set(find('.flight'),{visibility:'visible'})
+  // Both apply at once, not on GSAP's next tick: otherwise the first painted
+  // frame shows the full deck and no tape (visible on phones).
+  tl.set(find('.flight'),{visibility:'visible',immediateRender:true})
     // Not quite zero: the browser then draws the deck (and decodes its still)
     // at the start, instead of stalling the flight when the deck fades in.
-    .set(deck,{opacity:.001})
+    .set(deck,{opacity:.001,immediateRender:true})
     .fromTo(find('.deck-shade'),{opacity:0},{opacity:1,duration:.4,ease:'power1.inOut'},0)
     // The case comes off the shelf and tips back, as if laid on a desk.
     .to(s,{cx:right,cy:h*.52,cz:0,cs:open,cyaw:-.1,cpitch:-.42,croll:0,ex:0,eye:0,dist,duration:.5},0)
